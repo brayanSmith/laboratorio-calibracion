@@ -1,18 +1,18 @@
 import { Link, router, useHttp, usePage } from '@inertiajs/react';
-import { LogOut, Monitor, UserRound } from 'lucide-react';
+import { LogOut, MapPin, Monitor, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import SelectorTema from '@/components/portal/selector-tema';
 import BotonRecorrido from '@/components/recorrido/boton-recorrido';
 import ProveedorRecorridos from '@/components/recorrido/proveedor-recorridos';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { cuenta, logout } from '@/routes/portal';
+import { cuenta, logout, seguimiento } from '@/routes/portal';
 import { index as equipos } from '@/routes/portal/equipos';
 import { visto } from '@/routes/portal/recorridos';
 
 type PropsPortal = {
     empresa?: { nombre: string; logo_url: string | null } | null;
-    cliente?: { nombre: string };
+    cliente?: { nombre: string; tiene_bahias?: boolean };
     recorridosVistos?: string[];
 };
 
@@ -34,6 +34,16 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
 
     const enlaces = [
         { href: equipos().url, etiqueta: 'Mis equipos', icono: Monitor },
+        // Solo si tiene bahías asignadas: si no, no habría nada que seguir.
+        ...(cliente?.tiene_bahias
+            ? [
+                  {
+                      href: seguimiento().url,
+                      etiqueta: 'Seguimiento',
+                      icono: MapPin,
+                  },
+              ]
+            : []),
         { href: cuenta().url, etiqueta: 'Mi cuenta', icono: UserRound },
     ];
 
@@ -46,7 +56,7 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
         >
             <div className="min-h-svh bg-muted/30">
                 <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-                    <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8">
                         <Link
                             href={equipos().url}
                             className="flex min-w-0 items-center gap-3"
@@ -110,7 +120,7 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
                     </div>
                 </header>
 
-                <main className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:py-6">
+                <main className="px-4 pt-5 pb-28 sm:py-6 md:px-8">
                     {children}
                 </main>
 
@@ -119,7 +129,12 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
                     data-test="portal-nav-movil"
                     data-tour="portal-menu"
                 >
-                    <div className="grid grid-cols-3">
+                    <div
+                        className={cn(
+                            'grid',
+                            enlaces.length > 2 ? 'grid-cols-4' : 'grid-cols-3',
+                        )}
+                    >
                         {enlaces.map(({ href, etiqueta, icono: Icono }) => {
                             const activo = ruta.startsWith(href);
 

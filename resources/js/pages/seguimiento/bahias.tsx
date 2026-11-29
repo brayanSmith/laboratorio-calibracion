@@ -30,7 +30,7 @@ import {
 } from './show';
 import type { ContactoEmpresa, EquipoSeguimiento } from './show';
 
-type BahiaCliente = {
+export type BahiaCliente = {
     id: number;
     nombre: string;
     area: string | null;
@@ -198,34 +198,6 @@ export default function SeguimientoBahias({
 }: Props) {
     const { plataforma } = usePage().props;
     const marca = empresa ?? plataforma;
-    const [control, setControl] = useState<Control>('pendientes');
-    const [bahia, setBahia] = useState<number>(TODAS);
-    const [busqueda, setBusqueda] = useState('');
-    const [detalle, setDetalle] = useState<EquipoSeguimiento | null>(null);
-
-    const columnas = useMemo(() => columnasSeguimiento(setDetalle, true), []);
-
-    const deLaBahia = equipos.filter(
-        (equipo) => bahia === TODAS || equipo.bahia_id === bahia,
-    );
-    const visibles = deLaBahia.filter((equipo) =>
-        coincideControl(equipo, control),
-    );
-    const conteo = (clave: Control) =>
-        deLaBahia.filter((equipo) => coincideControl(equipo, clave)).length;
-
-    const termino = busqueda.trim().toLowerCase();
-    const visiblesMovil = visibles.filter(
-        (equipo) =>
-            termino === '' ||
-            [
-                equipo.codigo,
-                equipo.tipo_equipo,
-                equipo.modelo,
-                equipo.numero_serie,
-                equipo.ingreso,
-            ].some((valor) => valor?.toLowerCase().includes(termino)),
-    );
 
     return (
         <div className="flex min-h-svh flex-col bg-muted/40">
@@ -296,175 +268,214 @@ export default function SeguimientoBahias({
                     </p>
                 </section>
 
-                {bahias.length === 0 ? (
-                    <section
-                        className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-background p-6 text-center sm:p-10"
-                        data-test="seguimiento-bahias-vacio"
-                    >
-                        <PackageSearch className="size-8 text-muted-foreground" />
-                        <p className="font-medium">
-                            Ya no tienes bahías asignadas
-                        </p>
-                        <p className="max-w-md text-sm text-muted-foreground">
-                            Comunícate con el laboratorio si crees que es un
-                            error.
-                        </p>
-                    </section>
-                ) : (
-                    <>
-                        {/* Tarjetas de estado: filtran la tabla. */}
-                        <section
-                            className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
-                            aria-label="Filtrar por estado"
-                        >
-                            {TARJETAS.filter(
-                                ({ clave }) =>
-                                    clave === 'todos' ||
-                                    clave === 'pendientes' ||
-                                    conteo(clave) > 0,
-                            ).map(
-                                ({
-                                    clave,
-                                    titulo,
-                                    icono: Icono,
-                                    color,
-                                    seleccionada,
-                                    iconoSeleccionado,
-                                }) => (
-                                    <button
-                                        key={clave}
-                                        type="button"
-                                        onClick={() => setControl(clave)}
-                                        aria-pressed={control === clave}
-                                        className={cn(
-                                            'flex min-w-40 shrink-0 snap-start items-center gap-3 rounded-xl border bg-background p-3 text-left shadow-xs transition hover:bg-muted/50 sm:flex-1',
-                                            control === clave &&
-                                                cn('ring-2', seleccionada),
-                                        )}
-                                        data-test="seguimiento-bahias-estado"
-                                    >
-                                        <span
-                                            className={cn(
-                                                'flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors',
-                                                control === clave
-                                                    ? iconoSeleccionado
-                                                    : cn('bg-muted', color),
-                                            )}
-                                        >
-                                            <Icono className="size-5" />
-                                        </span>
-                                        <span className="min-w-0">
-                                            <span className="block text-xl leading-tight font-semibold tabular-nums">
-                                                {conteo(clave)}
-                                            </span>
-                                            <span className="block truncate text-xs text-muted-foreground">
-                                                {titulo}
-                                            </span>
-                                        </span>
-                                    </button>
-                                ),
-                            )}
-                        </section>
-
-                        <section
-                            className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border bg-background p-4 shadow-xs sm:p-5"
-                            data-test="seguimiento-bahias-equipos"
-                        >
-                            {bahias.length > 1 ? (
-                                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-                                    {[
-                                        {
-                                            id: TODAS,
-                                            nombre: 'Todas las bahías',
-                                            area: null,
-                                        },
-                                        ...bahias,
-                                    ].map((opcion) => (
-                                        <Button
-                                            key={opcion.id}
-                                            type="button"
-                                            size="sm"
-                                            variant={
-                                                bahia === opcion.id
-                                                    ? 'default'
-                                                    : 'outline'
-                                            }
-                                            className="h-7 shrink-0 rounded-full px-3 text-xs"
-                                            onClick={() => setBahia(opcion.id)}
-                                            title={opcion.area ?? undefined}
-                                            data-test="seguimiento-bahia-filtro"
-                                        >
-                                            {opcion.id !== TODAS ? (
-                                                <MapPin className="size-3.5" />
-                                            ) : null}
-                                            {opcion.nombre}
-                                        </Button>
-                                    ))}
-                                </div>
-                            ) : null}
-
-                            {/* En el celular, tarjetas con su buscador. */}
-                            <div className="grid gap-2 md:hidden">
-                                <div className="relative">
-                                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                                    <Input
-                                        value={busqueda}
-                                        onChange={(evento) =>
-                                            setBusqueda(evento.target.value)
-                                        }
-                                        placeholder="Buscar equipo o ingreso"
-                                        className="pl-8"
-                                        aria-label="Buscar equipo"
-                                    />
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    {visiblesMovil.length} equipos
-                                </p>
-                                <ul className="grid gap-2">
-                                    {visiblesMovil.map((equipo) => (
-                                        <TarjetaEquipo
-                                            key={
-                                                equipo.id ??
-                                                `${equipo.ingreso}-${equipo.codigo}`
-                                            }
-                                            equipo={equipo}
-                                            onVerHistorial={() =>
-                                                setDetalle(equipo)
-                                            }
-                                        />
-                                    ))}
-                                    {visiblesMovil.length === 0 ? (
-                                        <li className="rounded-lg border px-3 py-8 text-center text-sm text-muted-foreground">
-                                            No hay equipos en este estado.
-                                        </li>
-                                    ) : null}
-                                </ul>
-                            </div>
-
-                            {/* En pantallas grandes, la tabla de la app: se ordena y filtra
-                                por columna. */}
-                            <div className="hidden md:block">
-                                <DataTable
-                                    key={`${control}-${bahia}`}
-                                    data={visibles}
-                                    columns={columnas}
-                                    searchPlaceholder="Buscar equipo, ingreso o bahía"
-                                    emptyMessage="No hay equipos en este estado."
-                                    pageSize={25}
-                                    rowTestId="seguimiento-equipo"
-                                />
-                            </div>
-                        </section>
-                    </>
-                )}
+                <ContenidoSeguimientoBahias bahias={bahias} equipos={equipos} />
             </main>
 
             <PiePagina nombre={marca.nombre} contacto={contacto} />
+        </div>
+    );
+}
+
+/**
+ * Las tarjetas de estado, el filtro por bahía y los equipos (tarjetas en el celular, tabla
+ * en pantallas grandes) con su historial. Los usan la página pública del seguimiento por
+ * bahía y la del portal de clientes.
+ */
+export function ContenidoSeguimientoBahias({
+    bahias,
+    equipos,
+}: {
+    bahias: BahiaCliente[];
+    equipos: EquipoSeguimiento[];
+}) {
+    const [control, setControl] = useState<Control>('pendientes');
+    const [bahia, setBahia] = useState<number>(TODAS);
+    const [busqueda, setBusqueda] = useState('');
+    const [detalle, setDetalle] = useState<EquipoSeguimiento | null>(null);
+
+    const columnas = useMemo(() => columnasSeguimiento(setDetalle, true), []);
+
+    const deLaBahia = equipos.filter(
+        (equipo) => bahia === TODAS || equipo.bahia_id === bahia,
+    );
+    const visibles = deLaBahia.filter((equipo) =>
+        coincideControl(equipo, control),
+    );
+    const conteo = (clave: Control) =>
+        deLaBahia.filter((equipo) => coincideControl(equipo, clave)).length;
+
+    const termino = busqueda.trim().toLowerCase();
+    const visiblesMovil = visibles.filter(
+        (equipo) =>
+            termino === '' ||
+            [
+                equipo.codigo,
+                equipo.tipo_equipo,
+                equipo.modelo,
+                equipo.numero_serie,
+                equipo.ingreso,
+            ].some((valor) => valor?.toLowerCase().includes(termino)),
+    );
+
+    if (bahias.length === 0) {
+        return (
+            <section
+                className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-background p-6 text-center sm:p-10"
+                data-test="seguimiento-bahias-vacio"
+            >
+                <PackageSearch className="size-8 text-muted-foreground" />
+                <p className="font-medium">No tienes bahías asignadas</p>
+                <p className="max-w-md text-sm text-muted-foreground">
+                    Comunícate con el laboratorio si crees que es un error.
+                </p>
+            </section>
+        );
+    }
+
+    return (
+        <>
+            {/* Tarjetas de estado: filtran la tabla. */}
+            <section
+                className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                aria-label="Filtrar por estado"
+            >
+                {TARJETAS.filter(
+                    ({ clave }) =>
+                        clave === 'todos' ||
+                        clave === 'pendientes' ||
+                        conteo(clave) > 0,
+                ).map(
+                    ({
+                        clave,
+                        titulo,
+                        icono: Icono,
+                        color,
+                        seleccionada,
+                        iconoSeleccionado,
+                    }) => (
+                        <button
+                            key={clave}
+                            type="button"
+                            onClick={() => setControl(clave)}
+                            aria-pressed={control === clave}
+                            className={cn(
+                                'flex min-w-40 shrink-0 snap-start items-center gap-3 rounded-xl border bg-background p-3 text-left shadow-xs transition hover:bg-muted/50 sm:flex-1',
+                                control === clave && cn('ring-2', seleccionada),
+                            )}
+                            data-test="seguimiento-bahias-estado"
+                        >
+                            <span
+                                className={cn(
+                                    'flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors',
+                                    control === clave
+                                        ? iconoSeleccionado
+                                        : cn('bg-muted', color),
+                                )}
+                            >
+                                <Icono className="size-5" />
+                            </span>
+                            <span className="min-w-0">
+                                <span className="block text-xl leading-tight font-semibold tabular-nums">
+                                    {conteo(clave)}
+                                </span>
+                                <span className="block truncate text-xs text-muted-foreground">
+                                    {titulo}
+                                </span>
+                            </span>
+                        </button>
+                    ),
+                )}
+            </section>
+
+            <section
+                className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border bg-background p-4 shadow-xs sm:p-5"
+                data-test="seguimiento-bahias-equipos"
+            >
+                {bahias.length > 1 ? (
+                    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                        {[
+                            {
+                                id: TODAS,
+                                nombre: 'Todas las bahías',
+                                area: null,
+                            },
+                            ...bahias,
+                        ].map((opcion) => (
+                            <Button
+                                key={opcion.id}
+                                type="button"
+                                size="sm"
+                                variant={
+                                    bahia === opcion.id ? 'default' : 'outline'
+                                }
+                                className="h-7 shrink-0 rounded-full px-3 text-xs"
+                                onClick={() => setBahia(opcion.id)}
+                                title={opcion.area ?? undefined}
+                                data-test="seguimiento-bahia-filtro"
+                            >
+                                {opcion.id !== TODAS ? (
+                                    <MapPin className="size-3.5" />
+                                ) : null}
+                                {opcion.nombre}
+                            </Button>
+                        ))}
+                    </div>
+                ) : null}
+
+                {/* En el celular, tarjetas con su buscador. */}
+                <div className="grid gap-2 md:hidden">
+                    <div className="relative">
+                        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            value={busqueda}
+                            onChange={(evento) =>
+                                setBusqueda(evento.target.value)
+                            }
+                            placeholder="Buscar equipo o ingreso"
+                            className="pl-8"
+                            aria-label="Buscar equipo"
+                        />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        {visiblesMovil.length} equipos
+                    </p>
+                    <ul className="grid gap-2">
+                        {visiblesMovil.map((equipo) => (
+                            <TarjetaEquipo
+                                key={
+                                    equipo.id ??
+                                    `${equipo.ingreso}-${equipo.codigo}`
+                                }
+                                equipo={equipo}
+                                onVerHistorial={() => setDetalle(equipo)}
+                            />
+                        ))}
+                        {visiblesMovil.length === 0 ? (
+                            <li className="rounded-lg border px-3 py-8 text-center text-sm text-muted-foreground">
+                                No hay equipos en este estado.
+                            </li>
+                        ) : null}
+                    </ul>
+                </div>
+
+                {/* En pantallas grandes, la tabla de la app: se ordena y filtra por columna. */}
+                <div className="hidden md:block">
+                    <DataTable
+                        key={`${control}-${bahia}`}
+                        data={visibles}
+                        columns={columnas}
+                        searchPlaceholder="Buscar equipo, ingreso o bahía"
+                        emptyMessage="No hay equipos en este estado."
+                        pageSize={25}
+                        rowTestId="seguimiento-equipo"
+                    />
+                </div>
+            </section>
 
             <HistorialEquipo
                 equipo={detalle}
                 onClose={() => setDetalle(null)}
             />
-        </div>
+        </>
     );
 }

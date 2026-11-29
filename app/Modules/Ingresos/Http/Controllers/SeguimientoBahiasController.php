@@ -81,27 +81,52 @@ class SeguimientoBahiasController extends Controller
         $clientes = $this->clientesConBahias(Str::lower($correo))->where('tenant_id', $tenant);
         $bahias = $clientes->flatMap(fn (Cliente $cliente) => $cliente->bahias)->unique('id')->sortBy('nombre')->values();
 
-        $ingresos = Ingreso::query()
-            ->whereIn('bahia_id', $bahias->pluck('id'))
-            ->with('bahia:id,nombre')
-            ->orderByDesc('desde')
-            ->orderByDesc('id')
-            ->limit(self::LIMITE_INGRESOS)
-            ->get();
-
+        $ingresos = self::ingresosDeBahias($bahias);
         $empresa = Empresa::query()->where('tenant_id', $tenant)->first();
 
         return Inertia::render('seguimiento/bahias', [
             'cliente' => $clientes->pluck('nombre')->unique()->implode(', ') ?: null,
             'empresa' => $empresa ? ['nombre' => $empresa->nombre, 'logo_url' => $empresa->logoUrl()] : null,
             'contacto' => $ingresos->isNotEmpty() ? SeguimientoIngresoController::contacto($ingresos->first()) : null,
+            ...self::datosBahias($bahias, $ingresos, $datosSeguimiento),
+        ]);
+    }
+
+    /**
+     * Los ingresos más recientes de esas bahías, con su bahía.
+     *
+     * @param  Collection<int, Bahia>  $bahias
+     * @return Collection<int, Ingreso>
+     */
+    public static function ingresosDeBahias(Collection $bahias): Collection
+    {
+        return Ingreso::query()
+            ->whereIn('bahia_id', $bahias->pluck('id'))
+            ->with('bahia:id,nombre')
+            ->orderByDesc('desde')
+            ->orderByDesc('id')
+            ->limit(self::LIMITE_INGRESOS)
+            ->get();
+    }
+
+    /**
+     * Las bahías y los equipos de sus ingresos, como los muestra el seguimiento por bahía
+     * (la página pública y la del portal de clientes).
+     *
+     * @param  Collection<int, Bahia>  $bahias  Con su área cargada
+     * @param  Collection<int, Ingreso>  $ingresos
+     * @return array{bahias: Collection<int, array{id: int, nombre: string, area: string|null}>, equipos: list<array<string, mixed>>}
+     */
+    public static function datosBahias(Collection $bahias, Collection $ingresos, DatosSeguimientoIngreso $datosSeguimiento): array
+    {
+        return [
             'bahias' => $bahias->map(fn (Bahia $bahia) => [
                 'id' => $bahia->id,
                 'nombre' => $bahia->nombre,
                 'area' => $bahia->area?->nombre,
             ])->values(),
             'equipos' => $datosSeguimiento->equiposDeIngresos($ingresos),
-        ]);
+        ];
     }
 
     /**

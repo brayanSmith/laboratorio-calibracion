@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Catalogos\Models\Bahia;
 use App\Modules\Catalogos\Models\Cliente;
 use App\Modules\Equipos\Models\Equipo;
+use App\Modules\Ingresos\Models\Ingreso;
 use App\Modules\Portal\Mail\AccesoPortalCliente;
 use App\Modules\Portal\Mail\RegistroPortalCliente;
 use Illuminate\Support\Facades\Hash;
@@ -192,6 +193,50 @@ test('el cliente ve solo sus equipos y los de sus bahias', function () {
     $this->actingAs($cliente, 'cliente')
         ->get(route('portal.equipos.show', Equipo::where('codigo', 'EQ-AJENO')->sole()))
         ->assertNotFound();
+});
+
+test('el cliente sigue en el portal los equipos de los ingresos de sus bahias, sin pedir el enlace', function () {
+    $cliente = clienteConPortal($this->tenant);
+    $cliente->bahias()->attach($this->bahia);
+    $otraBahia = Bahia::factory()->for(crearArea($this->tenant))->create();
+
+    foreach ([['EQ-SUYO', $this->bahia], ['EQ-AJENO', $otraBahia]] as [$codigo, $bahia]) {
+        $ingreso = Ingreso::factory()->create(['bahia_id' => $bahia->id, 'tenant_id' => $this->tenant->id, 'estado_ingreso' => 'RECIBIDO']);
+        crearEquipo($this->tenant, $codigo)->equipoProgramaciones()->create([
+            'tipo_servicio' => 'CALIBRACION',
+            'fecha_proximo_servicio' => now()->toDateString(),
+            'dias_plazo_vencimiento' => 30,
+            'ingreso_id' => $ingreso->id,
+            'agendar' => true,
+            'estado_programacion' => 'RECIBIDO',
+            'tenant_id' => $this->tenant->id,
+        ]);
+    }
+
+    $this->actingAs($cliente, 'cliente')
+        ->get(route('portal.seguimiento'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('portal/seguimiento')
+            ->where('cliente.tiene_bahias', true)
+            ->has('bahias', 1)
+            ->where('bahias.0.id', $this->bahia->id)
+            ->has('equipos', 1)
+            ->where('equipos.0.codigo', 'EQ-SUYO'));
+});
+
+test('el seguimiento por bahia del portal pide la sesion del cliente', function () {
+    $this->get(route('portal.seguimiento'))->assertRedirect(route('portal.login'));
+
+    $cliente = clienteConPortal($this->tenant);
+
+    $this->actingAs($cliente, 'cliente')
+        ->get(route('portal.seguimiento'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('cliente.tiene_bahias', false)
+            ->has('bahias', 0)
+            ->has('equipos', 0));
 });
 
 test('la sesion del cliente y la del laboratorio no se cruzan', function () {
