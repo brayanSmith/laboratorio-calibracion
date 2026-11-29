@@ -2,6 +2,7 @@
 
 namespace App\Modules\Catalogos\Models;
 
+use App\Enums\RecorridoPortal;
 use App\Enums\TipoDocumentoCliente;
 use App\Models\Tenant;
 use App\Modules\Despachos\Models\Despacho;
@@ -38,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $portal_password
  * @property bool $portal_activo si el laboratorio le habilitó el acceso al portal
  * @property Carbon|null $portal_ultimo_acceso
+ * @property list<string>|null $portal_recorridos_vistos los recorridos guiados del portal que ya vio
  * @property int $tenant_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -60,6 +62,37 @@ class Cliente extends Model implements AuthenticatableContract
     public function getAuthPasswordName(): string
     {
         return 'portal_password';
+    }
+
+    /**
+     * Los recorridos guiados del portal que el cliente ya vio. Se descartan los que ya no
+     * existen (p. ej. uno que cambió de versión).
+     *
+     * @return list<string>
+     */
+    public function recorridosVistos(): array
+    {
+        return array_values(array_filter(
+            $this->portal_recorridos_vistos ?? [],
+            fn (mixed $clave): bool => is_string($clave) && RecorridoPortal::tryFrom($clave) !== null,
+        ));
+    }
+
+    /**
+     * Anota que el cliente vio el recorrido, sin tocar su fecha de actualización (no es un
+     * cambio de sus datos).
+     */
+    public function marcarRecorridoVisto(RecorridoPortal $recorrido): void
+    {
+        $vistos = $this->recorridosVistos();
+
+        if (in_array($recorrido->value, $vistos, true)) {
+            return;
+        }
+
+        $this->portal_recorridos_vistos = [...$vistos, $recorrido->value];
+
+        static::withoutTimestamps(fn () => $this->save());
     }
 
     /**
@@ -153,6 +186,7 @@ class Cliente extends Model implements AuthenticatableContract
             'portal_password' => 'hashed',
             'portal_activo' => 'boolean',
             'portal_ultimo_acceso' => 'datetime',
+            'portal_recorridos_vistos' => 'array',
         ];
     }
 }

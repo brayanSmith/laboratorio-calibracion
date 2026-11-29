@@ -26,7 +26,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useRecorrido } from '@/hooks/use-recorrido';
 import { formatearFecha } from '@/lib/fechas';
+import { RECORRIDO_EQUIPOS } from '@/lib/recorridos-portal';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/portal/equipos';
 import type { EquipoPortal } from '@/types';
@@ -104,6 +106,7 @@ export default function PortalEquipos({ equipos }: Props) {
         estado: EstadoEquipo | null;
     }>({ n: 0, estado: null });
     const lista = useRef<HTMLDivElement>(null);
+    useRecorrido(RECORRIDO_EQUIPOS, { pagina: true });
 
     const verEstado = (estado: EstadoEquipo | null) => {
         setVista((actual) => ({ n: actual.n + 1, estado }));
@@ -204,7 +207,10 @@ export default function PortalEquipos({ equipos }: Props) {
                 <AlertasEquipos equipos={equipos} />
 
                 {/* Dos por fila en el celular, más compactas; cuatro en pantallas grandes. */}
-                <div className="grid auto-rows-min grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div
+                    className="grid auto-rows-min grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
+                    data-tour="portal-tarjetas"
+                >
                     {TARJETAS.map((tarjeta) => (
                         <Card
                             key={tarjeta.testId}
@@ -249,7 +255,10 @@ export default function PortalEquipos({ equipos }: Props) {
                     />
                 </div>
 
-                <div className="hidden rounded-lg border bg-background p-4 md:block">
+                <div
+                    className="hidden rounded-lg border bg-background p-4 md:block"
+                    data-tour="portal-lista-equipos"
+                >
                     <DataTable
                         key={vista.n}
                         initialColumnFilters={
@@ -328,7 +337,7 @@ function ListaEquiposMovil({
 
     return (
         <div className="space-y-3">
-            <div className="relative">
+            <div className="relative" data-tour="portal-buscar">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                     type="search"
@@ -344,7 +353,10 @@ function ListaEquiposMovil({
             </div>
 
             {/* Chips deslizables de lado, sin salirse de la pantalla. */}
-            <div className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1">
+            <div
+                className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1"
+                data-tour="portal-filtros"
+            >
                 {FILTROS_MOVIL.map(({ valor, etiqueta }) => (
                     <button
                         key={etiqueta}
@@ -366,13 +378,16 @@ function ListaEquiposMovil({
             </div>
 
             {filtrados.length === 0 ? (
-                <p className="rounded-lg border bg-background p-6 text-center text-sm text-muted-foreground">
+                <p
+                    className="rounded-lg border bg-background p-6 text-center text-sm text-muted-foreground"
+                    data-tour="portal-lista-equipos"
+                >
                     {equipos.length === 0
                         ? 'Todavía no tienes equipos registrados.'
                         : 'Ningún equipo coincide con la búsqueda.'}
                 </p>
             ) : (
-                <ul className="space-y-2">
+                <ul className="space-y-2" data-tour="portal-lista-equipos">
                     {filtrados.slice(0, mostrados).map((equipo) => {
                         const estadoEquipo = ESTADOS[equipo.estado_vencimiento];
 

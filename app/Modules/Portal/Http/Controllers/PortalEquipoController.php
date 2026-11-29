@@ -118,9 +118,10 @@ class PortalEquipoController extends Controller
     }
 
     /**
-     * La marca del laboratorio del cliente y su nombre, para el encabezado del portal.
+     * La marca del laboratorio del cliente y su nombre, para el encabezado del portal, y los
+     * recorridos guiados que ya vio (para no mostrárselos solos otra vez).
      *
-     * @return array{empresa: array{nombre: string, logo_url: string|null}|null, cliente: array{nombre: string}}
+     * @return array{empresa: array{nombre: string, logo_url: string|null}|null, cliente: array{nombre: string}, recorridosVistos: list<string>}
      */
     public static function marca(Cliente $cliente): array
     {
@@ -129,6 +130,7 @@ class PortalEquipoController extends Controller
         return [
             'empresa' => $empresa ? ['nombre' => $empresa->nombre, 'logo_url' => $empresa->logoUrl()] : null,
             'cliente' => ['nombre' => $cliente->nombre],
+            'recorridosVistos' => $cliente->recorridosVistos(),
         ];
     }
 }

@@ -36,6 +36,7 @@ import type { DataTableColumn } from '@/components/data-table';
 import { CeldaEquipo, textoEquipo } from '@/components/equipos/celdas-equipo';
 import { LineaDeTiempo, Paso } from '@/components/linea-de-tiempo';
 import type { TonoPaso } from '@/components/linea-de-tiempo';
+import BotonRecorrido from '@/components/recorrido/boton-recorrido';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,7 +49,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { colorEstadoIngreso, estadosIngreso } from '@/lib/estados-ingreso';
+import { useRecorrido } from '@/hooks/use-recorrido';
 import { formatearFecha, formatearFechaHora } from '@/lib/fechas';
+import { RECORRIDO_TRAZA_EQUIPO } from '@/lib/recorridos-portal';
 import { cn } from '@/lib/utils';
 import { home, seguimiento } from '@/routes';
 import type { EstadoIngreso } from '@/types';
@@ -1650,8 +1653,9 @@ export function HistorialEquipo({
         >
             {equipo ? (
                 <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
+                    <AyudaTraza />
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
+                        <DialogTitle className="flex items-center gap-2 pr-16">
                             <Route className="size-5 text-muted-foreground" />
                             {equipo.codigo} · {equipo.tipo_equipo}
                         </DialogTitle>
@@ -1664,83 +1668,104 @@ export function HistorialEquipo({
                                 : ''}
                         </DialogDescription>
                     </DialogHeader>
-                    <ProgresoEquipo equipo={equipo} />
+                    {/* empty:hidden: sin barra de avance, el recorrido se salta ese paso. */}
+                    <div data-tour="traza-progreso" className="empty:hidden">
+                        <ProgresoEquipo equipo={equipo} />
+                    </div>
                     <FotosEquipo equipo={equipo} />
-                    <LineaDeTiempo testId="seguimiento-historial">
-                        {equipo.historial.map((paso, indice) => {
-                            const tono = tonoDelEstado(paso.estado);
-                            const esElActual =
-                                indice === equipo.historial.length - 1;
+                    <div data-tour="traza-pasos">
+                        <LineaDeTiempo testId="seguimiento-historial">
+                            {equipo.historial.map((paso, indice) => {
+                                const tono = tonoDelEstado(paso.estado);
+                                const esElActual =
+                                    indice === equipo.historial.length - 1;
 
-                            return (
-                                <Paso
-                                    key={indice}
-                                    icono={ICONO_FASE[paso.fase] ?? Route}
-                                    tono={tono}
-                                    titulo={
-                                        <span className="flex flex-wrap items-center gap-2">
-                                            {paso.fase}
-                                            {paso.estado ? (
-                                                <Badge
-                                                    variant={
-                                                        tono === 'neutro'
-                                                            ? 'secondary'
-                                                            : 'default'
-                                                    }
-                                                    className={
-                                                        CLASE_BADGE[tono]
-                                                    }
-                                                >
-                                                    {paso.estado}
-                                                </Badge>
-                                            ) : null}
-                                            {esElActual ? (
-                                                <span className="text-xs font-normal text-muted-foreground">
-                                                    (estado actual)
-                                                </span>
-                                            ) : null}
-                                        </span>
-                                    }
-                                >
-                                    <p className="text-xs">
-                                        {formatearFechaHora(paso.fecha)}
-                                    </p>
-                                    {paso.laboratorio ? (
-                                        <p className="text-foreground">
-                                            Laboratorio: {paso.laboratorio}
+                                return (
+                                    <Paso
+                                        key={indice}
+                                        icono={ICONO_FASE[paso.fase] ?? Route}
+                                        tono={tono}
+                                        titulo={
+                                            <span className="flex flex-wrap items-center gap-2">
+                                                {paso.fase}
+                                                {paso.estado ? (
+                                                    <Badge
+                                                        variant={
+                                                            tono === 'neutro'
+                                                                ? 'secondary'
+                                                                : 'default'
+                                                        }
+                                                        className={
+                                                            CLASE_BADGE[tono]
+                                                        }
+                                                    >
+                                                        {paso.estado}
+                                                    </Badge>
+                                                ) : null}
+                                                {esElActual ? (
+                                                    <span className="text-xs font-normal text-muted-foreground">
+                                                        (estado actual)
+                                                    </span>
+                                                ) : null}
+                                            </span>
+                                        }
+                                    >
+                                        <p className="text-xs">
+                                            {formatearFechaHora(paso.fecha)}
                                         </p>
-                                    ) : null}
-                                </Paso>
-                            );
-                        })}
-                        {equipo.siguientes.map((fase, indice) => (
-                            <li
-                                key={fase}
-                                className="relative space-y-1 opacity-60"
-                                data-test="seguimiento-siguiente"
-                            >
-                                <span className="absolute top-0 -left-[1.95rem] flex size-6 items-center justify-center rounded-full border border-dashed bg-muted text-muted-foreground">
-                                    <Lock className="size-3" />
-                                </span>
-                                <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
-                                    {fase}
-                                    {indice === 0 ? (
-                                        <Badge
-                                            variant="outline"
-                                            className="border-dashed font-normal"
-                                        >
-                                            Siguiente paso
-                                        </Badge>
-                                    ) : null}
-                                </div>
-                                <p className="text-xs text-muted-foreground">
-                                    Pendiente
-                                </p>
-                            </li>
-                        ))}
-                    </LineaDeTiempo>
+                                        {paso.laboratorio ? (
+                                            <p className="text-foreground">
+                                                Laboratorio: {paso.laboratorio}
+                                            </p>
+                                        ) : null}
+                                    </Paso>
+                                );
+                            })}
+                            {equipo.siguientes.map((fase, indice) => (
+                                <li
+                                    key={fase}
+                                    className="relative space-y-1 opacity-60"
+                                    data-test="seguimiento-siguiente"
+                                >
+                                    <span className="absolute top-0 -left-[1.95rem] flex size-6 items-center justify-center rounded-full border border-dashed bg-muted text-muted-foreground">
+                                        <Lock className="size-3" />
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
+                                        {fase}
+                                        {indice === 0 ? (
+                                            <Badge
+                                                variant="outline"
+                                                className="border-dashed font-normal"
+                                            >
+                                                Siguiente paso
+                                            </Badge>
+                                        ) : null}
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                        Pendiente
+                                    </p>
+                                </li>
+                            ))}
+                        </LineaDeTiempo>
+                    </div>
                 </DialogContent>
             ) : null}
         </Dialog>
+    );
+}
+
+/**
+ * La ayuda de la traza: el recorrido se muestra solo la primera vez que se abre y el botón
+ * (junto a la X) lo repite. Solo en el portal de clientes; en el seguimiento público no
+ * hay ProveedorRecorridos y no aparece nada.
+ */
+function AyudaTraza() {
+    useRecorrido(RECORRIDO_TRAZA_EQUIPO);
+
+    return (
+        <BotonRecorrido
+            recorrido={RECORRIDO_TRAZA_EQUIPO}
+            className="absolute top-2.5 right-10"
+        />
     );
 }

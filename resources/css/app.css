@@ -369,3 +369,294 @@
 .agenda-cal .fc-dayGridWeek-view .fc-daygrid-day-frame {
     min-height: 14rem;
 }
+
+/*
+ * Recorridos guiados (driver.js, ver lib/recorrido.ts) con los colores de la app, también
+ * en modo oscuro. Dos clases para ganarle a driver.css, que se carga después.
+ */
+:root {
+    --recorrido-acento: oklch(0.588 0.158 241.966);
+    --recorrido-acento-texto: oklch(1 0 0);
+    --recorrido-acento-suave: oklch(0.951 0.026 236.824);
+}
+
+.dark {
+    --recorrido-acento: oklch(0.746 0.16 232.661);
+    --recorrido-acento-texto: oklch(0.205 0 0);
+    --recorrido-acento-suave: oklch(0.293 0.066 243.157);
+}
+
+.driver-popover.recorrido-popover {
+    font-family: var(--font-sans);
+    color: var(--popover-foreground);
+    background-color: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow:
+        0 24px 48px -16px rgb(0 0 0 / 0.35),
+        0 4px 12px -4px rgb(0 0 0 / 0.12);
+    width: min(340px, calc(100vw - 2rem));
+    min-width: 0;
+    max-width: none;
+    padding: 1.125rem 1.25rem 1rem;
+}
+
+/* La bienvenida (sin elemento) va más ancha y centrada. */
+.driver-popover.recorrido-popover.recorrido-centrado {
+    width: min(390px, calc(100vw - 2rem));
+    padding-top: 1.5rem;
+    text-align: center;
+}
+
+/* Cabecera: ícono + "Paso 2 de 5" con su pista de avance. */
+.recorrido-popover .recorrido-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    /* Deja libre la X de cerrar. */
+    padding-right: 1.75rem;
+    margin-bottom: 0.875rem;
+}
+
+.recorrido-centrado .recorrido-cabecera {
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-right: 0;
+}
+
+.recorrido-popover .recorrido-icono {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    border-radius: 0.75rem;
+    color: var(--recorrido-acento);
+    background-color: var(--recorrido-acento-suave);
+    animation: recorrido-entrada 0.35s ease both;
+}
+
+.recorrido-popover .recorrido-icono svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.recorrido-centrado .recorrido-icono {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1.125rem;
+    animation:
+        recorrido-entrada 0.35s ease both,
+        recorrido-latido-icono 2.4s 0.4s ease-in-out infinite;
+}
+
+.recorrido-centrado .recorrido-icono svg {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.recorrido-popover .recorrido-avance {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.recorrido-centrado .recorrido-avance {
+    width: 60%;
+    align-items: center;
+}
+
+.recorrido-popover .recorrido-paso {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--recorrido-acento);
+}
+
+.recorrido-popover .recorrido-pista {
+    width: 100%;
+    height: 0.375rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: var(--recorrido-acento-suave);
+}
+
+.recorrido-popover .recorrido-pista span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--recorrido-acento);
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.recorrido-popover .driver-popover-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    animation: recorrido-entrada 0.35s 0.05s ease both;
+}
+
+.recorrido-popover .driver-popover-description {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+    animation: recorrido-entrada 0.35s 0.1s ease both;
+}
+
+.recorrido-popover .driver-popover-close-btn {
+    top: 0.75rem;
+    right: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    font-size: 1.125rem;
+    line-height: 1;
+    color: var(--muted-foreground);
+    transition: background-color 0.2s ease;
+}
+
+.recorrido-popover .driver-popover-close-btn:hover,
+.recorrido-popover .driver-popover-close-btn:focus-visible {
+    color: var(--popover-foreground);
+    background-color: var(--muted);
+}
+
+/* Pie: separado por una línea, con Anterior a la izquierda y Siguiente a la derecha. */
+.recorrido-popover .driver-popover-footer {
+    margin-top: 1rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--border);
+}
+
+.recorrido-popover .driver-popover-progress-text {
+    display: none !important;
+}
+
+.recorrido-popover .driver-popover-navigation-btns {
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.recorrido-popover .driver-popover-navigation-btns button + button {
+    margin-inline-start: 0;
+}
+
+/* En el primer paso no hay "Anterior": se oculta pero guarda su lugar. */
+.recorrido-popover .driver-popover-prev-btn.driver-popover-btn-disabled {
+    visibility: hidden;
+}
+
+.recorrido-popover .driver-popover-footer-btn {
+    color: var(--muted-foreground);
+    background-color: transparent;
+    border: 0;
+    border-radius: 999px;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+    text-shadow: none;
+    transition:
+        background-color 0.2s ease,
+        filter 0.2s ease,
+        transform 0.1s ease;
+}
+
+.recorrido-popover .driver-popover-footer-btn:hover,
+.recorrido-popover .driver-popover-footer-btn:focus-visible {
+    color: var(--popover-foreground);
+    background-color: var(--muted);
+}
+
+.recorrido-popover .driver-popover-footer-btn:active {
+    transform: scale(0.96);
+}
+
+.recorrido-popover .driver-popover-next-btn,
+.recorrido-popover .driver-popover-next-btn:hover,
+.recorrido-popover .driver-popover-next-btn:focus-visible {
+    padding-inline: 1.125rem;
+    color: var(--recorrido-acento-texto);
+    background-color: var(--recorrido-acento);
+    font-weight: 600;
+    box-shadow: 0 8px 18px -8px var(--recorrido-acento);
+}
+
+.recorrido-popover .driver-popover-next-btn:hover {
+    filter: brightness(1.08);
+}
+
+.recorrido-centrado .driver-popover-navigation-btns {
+    justify-content: center;
+}
+
+.recorrido-centrado .driver-popover-prev-btn {
+    display: none !important;
+}
+
+.recorrido-popover .driver-popover-arrow-side-left {
+    border-left-color: var(--popover);
+}
+
+.recorrido-popover .driver-popover-arrow-side-right {
+    border-right-color: var(--popover);
+}
+
+.recorrido-popover .driver-popover-arrow-side-top {
+    border-top-color: var(--popover);
+}
+
+.recorrido-popover .driver-popover-arrow-side-bottom {
+    border-bottom-color: var(--popover);
+}
+
+/* La sección resaltada late: un borde del color del recorrido y una onda que se expande. */
+.driver-active .driver-active-element {
+    outline: 2px solid var(--recorrido-acento);
+    outline-offset: 2px;
+    animation: recorrido-pulso 1.8s ease-out infinite;
+}
+
+@keyframes recorrido-pulso {
+    0% {
+        box-shadow: 0 0 0 0
+            color-mix(in oklch, var(--recorrido-acento) 55%, transparent);
+    }
+
+    70% {
+        box-shadow: 0 0 0 9px transparent;
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+}
+
+@keyframes recorrido-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@keyframes recorrido-latido-icono {
+    50% {
+        transform: scale(1.06);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .recorrido-popover *,
+    .driver-active .driver-active-element {
+        animation: none !important;
+        transition: none !important;
+    }
+}

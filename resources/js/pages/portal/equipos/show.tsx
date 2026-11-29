@@ -5,7 +5,9 @@ import { CeldaEquipo } from '@/components/equipos/celdas-equipo';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useRecorrido } from '@/hooks/use-recorrido';
 import { formatearFecha } from '@/lib/fechas';
+import { RECORRIDO_EQUIPO } from '@/lib/recorridos-portal';
 import { HistorialEquipo, etapaActual } from '@/pages/seguimiento/show';
 import type { EquipoSeguimiento } from '@/pages/seguimiento/show';
 import { index } from '@/routes/portal/equipos';
@@ -45,6 +47,7 @@ type Props = {
  */
 export default function PortalEquipo({ equipo, traza, historicos }: Props) {
     const [historial, setHistorial] = useState<PasoPorIngreso | null>(null);
+    useRecorrido(RECORRIDO_EQUIPO, { pagina: true });
 
     return (
         <>
@@ -58,7 +61,10 @@ export default function PortalEquipo({ equipo, traza, historicos }: Props) {
                     </Link>
                 </Button>
 
-                <div className="rounded-lg border bg-background p-4">
+                <div
+                    className="rounded-lg border bg-background p-4"
+                    data-tour="equipo-datos"
+                >
                     <CeldaEquipo
                         codigo={equipo.codigo}
                         tipo={equipo.tipo_equipo}
@@ -89,7 +95,7 @@ export default function PortalEquipo({ equipo, traza, historicos }: Props) {
                     ) : null}
                 </div>
 
-                <section className="space-y-3">
+                <section className="space-y-3" data-tour="equipo-historial">
                     <Heading
                         variant="small"
                         title="Historial de servicios"
@@ -137,6 +143,7 @@ export default function PortalEquipo({ equipo, traza, historicos }: Props) {
                                                     setHistorial(paso)
                                                 }
                                                 data-test="portal-ver-traza"
+                                                data-tour="equipo-ver-traza"
                                             >
                                                 <History className="size-4" />
                                                 Ver traza
@@ -145,7 +152,10 @@ export default function PortalEquipo({ equipo, traza, historicos }: Props) {
                                     </div>
 
                                     {paso.documentos.length > 0 ? (
-                                        <div className="grid gap-2 sm:flex sm:flex-wrap">
+                                        <div
+                                            className="grid gap-2 sm:flex sm:flex-wrap"
+                                            data-tour="equipo-documentos"
+                                        >
                                             {paso.documentos.map(
                                                 (documento) => (
                                                     <Button
@@ -182,7 +192,10 @@ export default function PortalEquipo({ equipo, traza, historicos }: Props) {
                 </section>
 
                 {historicos.length > 0 ? (
-                    <section className="space-y-3">
+                    <section
+                        className="space-y-3"
+                        data-tour="equipo-servicios-anteriores"
+                    >
                         <Heading
                             variant="small"
                             title="Servicios anteriores"

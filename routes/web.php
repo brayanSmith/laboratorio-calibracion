@@ -53,6 +53,7 @@ use App\Modules\OrdenesTrabajo\Http\Controllers\OrdenTrabajoController;
 use App\Modules\Portal\Http\Controllers\PortalAuthController;
 use App\Modules\Portal\Http\Controllers\PortalCuentaController;
 use App\Modules\Portal\Http\Controllers\PortalEquipoController;
+use App\Modules\Portal\Http\Controllers\PortalRecorridoController;
 use App\Modules\Portal\Http\Controllers\PortalRegistroController;
 use App\Modules\Portal\Http\Middleware\EnsureClientePuedeEntrar;
 use App\Modules\Recordatorios\Http\Controllers\RecordatorioController;
@@ -84,6 +85,7 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('equipos/{equipo}', [PortalEquipoController::class, 'show'])->whereNumber('equipo')->name('equipos.show');
         Route::get('cuenta', [PortalCuentaController::class, 'show'])->name('cuenta');
         Route::put('cuenta/contrasena', [PortalCuentaController::class, 'update'])->name('cuenta.contrasena');
+        Route::post('recorridos/{recorrido}', PortalRecorridoController::class)->name('recorridos.visto');
         Route::post('logout', [PortalAuthController::class, 'destroy'])->name('logout');
     });
 });

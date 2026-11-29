@@ -44,9 +44,18 @@ function DialogOverlay({
   )
 }
 
+/**
+ * Si hay un recorrido guiado (driver.js) en curso. Su globo vive fuera de la modal, así que
+ * tocarlo o pulsar Escape cerraría la modal que se está explicando.
+ */
+const hayRecorridoActivo = () =>
+  document.body.classList.contains("driver-active")
+
 function DialogContent({
   className,
   children,
+  onInteractOutside,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
@@ -63,6 +72,18 @@ function DialogContent({
           "sm:top-[50%] sm:left-[50%] sm:right-auto sm:bottom-auto sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg sm:border sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
           className
         )}
+        onInteractOutside={(event) => {
+          if (hayRecorridoActivo()) {
+            event.preventDefault()
+          }
+          onInteractOutside?.(event)
+        }}
+        onEscapeKeyDown={(event) => {
+          if (hayRecorridoActivo()) {
+            event.preventDefault()
+          }
+          onEscapeKeyDown?.(event)
+        }}
         {...props}
       >
         {children}

@@ -4,6 +4,8 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_CUENTA } from '@/lib/recorridos-portal';
 import { contrasena } from '@/routes/portal/cuenta';
 
 type Props = {
@@ -12,6 +14,8 @@ type Props = {
 
 /** "Mi cuenta" del portal: los datos de acceso y el cambio de contraseña. */
 export default function PortalCuenta({ cuenta }: Props) {
+    useRecorrido(RECORRIDO_CUENTA, { pagina: true });
+
     return (
         <>
             <Head title="Mi cuenta" />
@@ -22,7 +26,10 @@ export default function PortalCuenta({ cuenta }: Props) {
                     description="Tus datos de acceso al portal."
                 />
 
-                <dl className="grid gap-3 rounded-lg border bg-background p-4 text-sm sm:grid-cols-2">
+                <dl
+                    className="grid gap-3 rounded-lg border bg-background p-4 text-sm sm:grid-cols-2"
+                    data-tour="cuenta-datos"
+                >
                     <div>
                         <dt className="text-xs text-muted-foreground">
                             Usuario
@@ -37,7 +44,10 @@ export default function PortalCuenta({ cuenta }: Props) {
                     </div>
                 </dl>
 
-                <div className="space-y-4 rounded-lg border bg-background p-4">
+                <div
+                    className="space-y-4 rounded-lg border bg-background p-4"
+                    data-tour="cuenta-contrasena"
+                >
                     <Heading
                         variant="small"
                         title="Cambiar contraseña"

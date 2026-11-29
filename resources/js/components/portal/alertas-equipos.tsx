@@ -92,6 +92,7 @@ export default function AlertasEquipos({
             <div
                 className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
                 data-test="portal-alertas-vacio"
+                data-tour="portal-alertas"
             >
                 <CircleCheck className="h-4 w-4 text-emerald-600" />
                 Todos tus equipos están al día
@@ -110,6 +111,7 @@ export default function AlertasEquipos({
             onOpenChange={setAbierto}
             className="rounded-lg border border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/30"
             data-test="portal-alertas"
+            data-tour="portal-alertas"
         >
             <CollapsibleTrigger asChild>
                 <button
