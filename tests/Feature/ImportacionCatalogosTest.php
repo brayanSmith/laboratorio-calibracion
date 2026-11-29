@@ -14,8 +14,11 @@ use App\Modules\Catalogos\Models\TipoEquipoCheckList;
 use App\Modules\Importaciones\Models\Importacion;
 use App\Modules\Inventario\Models\EntradaItem;
 use App\Modules\Inventario\Models\Item;
+use App\Modules\Portal\Mail\AccesoPortalCliente;
 use App\Modules\ServiciosTerceros\Models\EmpresaTercero;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -376,6 +379,74 @@ test('importa clientes aceptando el nombre del tipo de documento y codigo SAP po
             'El campo Correo electrónico no es un correo válido.',
             'El tipo de documento debe ser DNI, SAP o CE.',
         ]);
+});
+
+test('importa clientes con acceso al portal y les envia sus datos por correo', function () {
+    Mail::fake();
+    Cliente::factory()->for(Tenant::factory()->create())->create(['portal_usuario' => 'tomado']);
+
+    $importacion = importarCsv($this->admin, 'clientes', [
+        'Nombre,Número de documento,Correo electrónico,Acceso al portal,Usuario del portal,Contraseña del portal',
+        'ACME,100,Compras+ACME@correo.test,Sí,,',
+        'Beta,200,beta@correo.test,si,BETA.Compras,Clave-1234',
+        'Gamma,300,gamma@correo.test,No,,',
+        'Delta,400,delta@correo.test,Quizás,,',
+        'Épsilon,500,epsilon@correo.test,Sí,tomado,',
+    ]);
+
+    $acme = Cliente::where('numero_documento', '100')->sole();
+    $beta = Cliente::where('numero_documento', '200')->sole();
+
+    expect($importacion->filas_creadas)->toBe(3)
+        ->and($acme->portal_activo)->toBeTrue()
+        ->and($acme->portal_usuario)->toBe('comprasacme@correo.test')
+        ->and($acme->portal_password)->not->toBeNull()
+        ->and($beta->portal_usuario)->toBe('beta.compras')
+        ->and(Hash::check('Clave-1234', $beta->portal_password))->toBeTrue()
+        ->and(Cliente::where('numero_documento', '300')->sole()->portal_activo)->toBeFalse()
+        ->and(array_column($importacion->errores, 'mensaje'))->toBe([
+            'El acceso al portal debe ser Sí o No.',
+            'El usuario del portal tomado ya lo tiene otro cliente.',
+        ]);
+
+    Mail::assertSentCount(2);
+    Mail::assertSent(AccesoPortalCliente::class, fn (AccesoPortalCliente $correo): bool => $correo->cliente->is($acme)
+        && Hash::check($correo->contrasena, $acme->portal_password));
+    Mail::assertSent(AccesoPortalCliente::class, fn (AccesoPortalCliente $correo): bool => $correo->cliente->is($beta)
+        && $correo->contrasena === 'Clave-1234');
+});
+
+test('al reemplazar clientes existentes se les da o quita el acceso al portal sin tocar sus otros datos', function () {
+    Mail::fake();
+    $sinAcceso = Cliente::factory()->for($this->tenant)->create(['numero_documento' => '100', 'nombre' => 'ACME', 'email' => 'acme@correo.test']);
+    $conAcceso = Cliente::factory()->for($this->tenant)->create([
+        'numero_documento' => '200',
+        'portal_usuario' => 'beta',
+        'portal_password' => 'secreto123',
+        'portal_activo' => true,
+    ]);
+    $clave = $conAcceso->portal_password;
+
+    $importacion = importarCsv($this->admin, 'clientes', [
+        'Número de documento,Acceso al portal',
+        '100,Sí',
+        '200,No',
+    ], ['reemplazar_existentes' => true]);
+
+    $sinAcceso->refresh();
+    $conAcceso->refresh();
+
+    expect($importacion->filas_actualizadas)->toBe(2)
+        ->and($importacion->errores)->toBe([])
+        ->and($sinAcceso->nombre)->toBe('ACME')
+        ->and($sinAcceso->portal_activo)->toBeTrue()
+        ->and($sinAcceso->portal_usuario)->toBe('acme@correo.test')
+        ->and($conAcceso->portal_activo)->toBeFalse()
+        ->and($conAcceso->portal_usuario)->toBe('beta')
+        ->and($conAcceso->portal_password)->toBe($clave);
+
+    Mail::assertSent(AccesoPortalCliente::class, fn (AccesoPortalCliente $correo): bool => $correo->cliente->is($sinAcceso));
+    Mail::assertSentCount(1);
 });
 
 test('importa novedades: la categoria acepta tildes y el nombre solo se repite en otra categoria', function () {

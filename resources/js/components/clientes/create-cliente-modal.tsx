@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
 import ClienteController from '@/actions/App/Modules/Catalogos/Http/Controllers/ClienteController';
+import AccesoPortalCampos from '@/components/clientes/acceso-portal-campos';
 import ClienteFormFields from '@/components/clientes/cliente-form-fields';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +22,7 @@ export default function CreateClienteModal({ children }: PropsWithChildren) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
                 <Form
                     key={String(open)}
                     {...ClienteController.store.form()}
@@ -38,6 +39,9 @@ export default function CreateClienteModal({ children }: PropsWithChildren) {
                             </DialogHeader>
 
                             <ClienteFormFields errors={errors} />
+
+                            {/* De una vez su acceso al portal, sin otro paso. */}
+                            <AccesoPortalCampos errors={errors} compacto />
 
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>

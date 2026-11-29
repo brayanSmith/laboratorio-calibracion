@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 import ClienteController from '@/actions/App/Modules/Catalogos/Http/Controllers/ClienteController';
+import AccesoPortalCampos from '@/components/clientes/acceso-portal-campos';
 import ClienteFormFields from '@/components/clientes/cliente-form-fields';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,7 +31,7 @@ export default function EditClienteModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
                 <Form
                     key={`${cliente.id}-${String(open)}`}
                     {...ClienteController.update.form(cliente.id)}
@@ -49,6 +50,12 @@ export default function EditClienteModal({
                             <ClienteFormFields
                                 cliente={cliente}
                                 errors={errors}
+                            />
+
+                            <AccesoPortalCampos
+                                cliente={cliente}
+                                errors={errors}
+                                compacto
                             />
 
                             <DialogFooter className="gap-2">

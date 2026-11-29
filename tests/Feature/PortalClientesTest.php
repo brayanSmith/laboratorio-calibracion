@@ -66,6 +66,55 @@ test('no se habilita el acceso sin contrasena ni con un usuario que ya tiene otr
     expect($cliente->refresh()->portal_activo)->toBeFalse();
 });
 
+test('al crear un cliente se le puede dar de una vez el acceso al portal', function () {
+    Mail::fake();
+
+    $this->actingAs($this->admin)
+        ->post(route('clientes.store'), [
+            'nombre' => 'ACME',
+            'tipo_documento' => 'SAP',
+            'numero_documento' => '900',
+            'email' => 'Compras@ACME.test',
+            'portal_activo' => '1',
+            'portal_usuario' => '',
+            'contrasena' => 'Clave-1234',
+            'enviar_correo' => '1',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $cliente = Cliente::where('numero_documento', '900')->sole();
+
+    expect($cliente->portal_activo)->toBeTrue()
+        ->and($cliente->portal_usuario)->toBe('compras@acme.test')
+        ->and(Hash::check('Clave-1234', $cliente->portal_password))->toBeTrue();
+    Mail::assertSent(AccesoPortalCliente::class, fn (AccesoPortalCliente $correo): bool => $correo->cliente->is($cliente));
+});
+
+test('al editar un cliente se cambia su acceso al portal, y sin esos campos no se toca', function () {
+    Mail::fake();
+    $cliente = clienteConPortal($this->tenant);
+    $datos = $cliente->only(['nombre', 'numero_documento', 'email']) + ['tipo_documento' => $cliente->tipo_documento->value];
+
+    $this->actingAs($this->admin)
+        ->put(route('clientes.update', $cliente), [...$datos, 'nombre' => 'ACME SAS'])
+        ->assertSessionHasNoErrors();
+    expect($cliente->refresh()->portal_activo)->toBeTrue();
+
+    $this->actingAs($this->admin)
+        ->put(route('clientes.update', $cliente), [...$datos, 'portal_activo' => '0', 'portal_usuario' => 'acme', 'contrasena' => '', 'enviar_correo' => '0'])
+        ->assertSessionHasNoErrors();
+
+    $cliente->refresh();
+    expect($cliente->portal_activo)->toBeFalse()
+        ->and($cliente->portal_usuario)->toBe('acme')
+        ->and(Hash::check('secreto123', $cliente->portal_password))->toBeTrue();
+
+    $this->actingAs($this->admin)
+        ->put(route('clientes.update', $cliente), [...$datos, 'portal_activo' => '1', 'portal_usuario' => 'acme', 'contrasena' => '', 'enviar_correo' => '1'])
+        ->assertSessionHasErrors('contrasena');
+    Mail::assertNothingSent();
+});
+
 test('solo quien puede editar clientes del tenant gestiona su acceso al portal', function () {
     $cliente = Cliente::factory()->for($this->tenant)->create();
     $soloVer = usuarioConPermisos($this->tenant, [TenantPermission::ClientesVer]);

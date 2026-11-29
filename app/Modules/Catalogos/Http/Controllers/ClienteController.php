@@ -6,6 +6,7 @@ use App\Concerns\EliminaPorLote;
 use App\Enums\TenantPermission;
 use App\Enums\TipoDocumentoCliente;
 use App\Http\Controllers\Controller;
+use App\Modules\Catalogos\Actions\GuardarAccesoPortal;
 use App\Modules\Catalogos\Http\Requests\StoreClienteRequest;
 use App\Modules\Catalogos\Http\Requests\UpdateClienteRequest;
 use App\Modules\Catalogos\Models\Cliente;
@@ -62,14 +63,18 @@ class ClienteController extends Controller
     /**
      * Store a newly created cliente.
      */
-    public function store(StoreClienteRequest $request): RedirectResponse
+    public function store(StoreClienteRequest $request, GuardarAccesoPortal $guardarAcceso): RedirectResponse
     {
-        Cliente::create([
-            ...$request->validated(),
+        $cliente = Cliente::create([
+            ...$request->datosCliente(),
             'tenant_id' => $request->user()->tenant_id,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Cliente creado.')]);
+        // El formulario puede darle de una vez el acceso al portal.
+        $acceso = $request->accesoPortal();
+        $correoEnviado = $acceso !== null ? $guardarAcceso($cliente, $acceso) : null;
+
+        Inertia::flash('toast', GuardarAccesoPortal::toast(__('Cliente creado.'), $cliente, $correoEnviado));
 
         return to_route('clientes.index');
     }
@@ -77,11 +82,14 @@ class ClienteController extends Controller
     /**
      * Update the specified cliente.
      */
-    public function update(UpdateClienteRequest $request, Cliente $cliente): RedirectResponse
+    public function update(UpdateClienteRequest $request, Cliente $cliente, GuardarAccesoPortal $guardarAcceso): RedirectResponse
     {
-        $cliente->update($request->validated());
+        $cliente->update($request->datosCliente());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Cliente actualizado.')]);
+        $acceso = $request->accesoPortal();
+        $correoEnviado = $acceso !== null ? $guardarAcceso($cliente, $acceso) : null;
+
+        Inertia::flash('toast', GuardarAccesoPortal::toast(__('Cliente actualizado.'), $cliente, $correoEnviado));
 
         return to_route('clientes.index');
     }
