@@ -24,6 +24,17 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect(route('dashboard'));
 });
 
+test('users are not sent to a client portal page left pending in the session', function () {
+    $user = User::factory()->create();
+
+    $this->get(route('portal.equipos.index'))->assertRedirect(route('portal.login'));
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard'));
+});
+
 test('passkey login response redirects to the dashboard', function () {
     $user = User::factory()->create();
 

@@ -45,7 +45,22 @@ class PortalAuthController extends Controller
 
         Auth::guard('cliente')->user()->forceFill(['portal_ultimo_acceso' => now()])->save();
 
-        return redirect()->intended(route('portal.equipos.index'));
+        return redirect()->to($this->destinoTrasEntrar($request));
+    }
+
+    /**
+     * La página del portal que el cliente había pedido antes de entrar, o sus equipos. La
+     * sesión es la misma del laboratorio, así que la página pendiente puede ser una interna
+     * (p. ej. /dashboard), a la que el cliente no puede entrar: esa se descarta.
+     */
+    private function destinoTrasEntrar(Request $request): string
+    {
+        $pendiente = $request->session()->pull('url.intended');
+        $rutaPendiente = is_string($pendiente) ? (string) parse_url($pendiente, PHP_URL_PATH) : '';
+
+        return str_starts_with($rutaPendiente, '/portal/')
+            ? $pendiente
+            : route('portal.equipos.index');
     }
 
     /**

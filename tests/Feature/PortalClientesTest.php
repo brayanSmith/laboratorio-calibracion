@@ -146,6 +146,25 @@ test('el cliente entra con su usuario y contrasena, y no si su acceso esta desha
     $this->assertGuest('cliente');
 });
 
+test('al entrar al portal no se le manda a una pagina del laboratorio que quedo pendiente', function () {
+    clienteConPortal($this->tenant);
+
+    $this->get('/dashboard')->assertRedirect(route('login'));
+
+    $this->post(route('portal.login.store'), ['portal_usuario' => 'acme', 'password' => 'secreto123'])
+        ->assertRedirect(route('portal.equipos.index'));
+});
+
+test('al entrar al portal se le lleva a la pagina del portal que habia pedido', function () {
+    clienteConPortal($this->tenant);
+    $equipo = route('portal.equipos.show', 123);
+
+    $this->get($equipo)->assertRedirect(route('portal.login'));
+
+    $this->post(route('portal.login.store'), ['portal_usuario' => 'acme', 'password' => 'secreto123'])
+        ->assertRedirect($equipo);
+});
+
 test('el cliente ve solo sus equipos y los de sus bahias', function () {
     $cliente = clienteConPortal($this->tenant);
     $cliente->bahias()->attach($this->bahia);
