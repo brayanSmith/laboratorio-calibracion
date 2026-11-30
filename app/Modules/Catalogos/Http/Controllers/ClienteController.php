@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Catalogos\Actions\GuardarAccesoPortal;
 use App\Modules\Catalogos\Http\Requests\StoreClienteRequest;
 use App\Modules\Catalogos\Http\Requests\UpdateClienteRequest;
+use App\Modules\Catalogos\Models\Bahia;
 use App\Modules\Catalogos\Models\Cliente;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,10 @@ class ClienteController extends Controller
 
         return Inertia::render('clientes/index', [
             'clientes' => $clientes,
+            // Para asignarles bahías desde aquí, sin ir a la página de bahías.
+            'bahias' => $request->user()->can('asignarClientes', Bahia::class)
+                ? Bahia::listadoConUsuarios($request->user()->tenant_id)
+                : [],
             'tiposDocumento' => array_map(fn (TipoDocumentoCliente $tipo): array => [
                 'value' => $tipo->value,
                 'label' => $tipo->label(),

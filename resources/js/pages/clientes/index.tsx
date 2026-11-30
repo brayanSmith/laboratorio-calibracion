@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
-import { KeyRound, Pencil, Plus, Trash2 } from 'lucide-react';
+import { KeyRound, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import AsignarClientesBahiasModal from '@/components/bahias/asignar-clientes-bahias-modal';
 import BotonAccion from '@/components/boton-accion';
 import AccesoPortalModal from '@/components/clientes/acceso-portal-modal';
 import CreateClienteModal from '@/components/clientes/create-cliente-modal';
@@ -14,15 +15,17 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
 import { destroyLote, index } from '@/routes/clientes';
-import type { Cliente } from '@/types';
+import type { Bahia, Cliente } from '@/types';
 
 type Props = {
     clientes: Cliente[];
+    /** Solo si puede asignar clientes a las bahías. */
+    bahias: Bahia[];
 };
 
 const columnHelper = createDataTableColumnHelper<Cliente>();
 
-export default function ClientesIndex({ clientes }: Props) {
+export default function ClientesIndex({ clientes, bahias }: Props) {
     const { can } = usePermissions();
     const canEdit = can('clientes.editar');
     const canDelete = can('clientes.eliminar');
@@ -141,13 +144,29 @@ export default function ClientesIndex({ clientes }: Props) {
                         description="Administra los clientes de tu laboratorio"
                     />
 
-                    {can('clientes.crear') ? (
-                        <CreateClienteModal>
-                            <Button data-test="clientes-new-button">
-                                <Plus /> Nuevo cliente
-                            </Button>
-                        </CreateClienteModal>
-                    ) : null}
+                    <div className="flex flex-wrap gap-2">
+                        {can('bahias.asignar-clientes') ? (
+                            <AsignarClientesBahiasModal
+                                bahias={bahias}
+                                clientes={clientes}
+                                modoInicial="porElemento"
+                            >
+                                <Button
+                                    variant="outline"
+                                    data-test="clientes-asignar-bahias-button"
+                                >
+                                    <MapPin /> Asignar bahías
+                                </Button>
+                            </AsignarClientesBahiasModal>
+                        ) : null}
+                        {can('clientes.crear') ? (
+                            <CreateClienteModal>
+                                <Button data-test="clientes-new-button">
+                                    <Plus /> Nuevo cliente
+                                </Button>
+                            </CreateClienteModal>
+                        ) : null}
+                    </div>
                 </div>
 
                 <DataTable

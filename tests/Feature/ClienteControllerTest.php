@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TenantPermission;
 use App\Enums\TenantRole;
 use App\Enums\TipoDocumentoCliente;
 use App\Models\Tenant;
@@ -85,6 +86,27 @@ test('lista solo los clientes del tenant con la cantidad de equipos asociados', 
             ->where('clientes.0.numero_documento', '900123456')
             ->where('clientes.0.equipos_count', 1)
             ->where('tiposDocumento.0', ['value' => 'DNI', 'label' => 'DNI']));
+});
+
+test('la lista de clientes trae las bahias para asignarlas solo a quien puede hacerlo', function () {
+    $area = Area::create(['nombre' => 'Presión', 'tenant_id' => $this->tenant->id]);
+    $bahia = Bahia::factory()->for($area)->create(['nombre' => 'Bahía 1', 'tenant_id' => $this->tenant->id]);
+    $cliente = Cliente::factory()->create(['tenant_id' => $this->tenant->id]);
+    $bahia->clientes()->attach($cliente);
+    Bahia::factory()->for(Area::create(['nombre' => 'Ajena', 'tenant_id' => Tenant::factory()->create()->id]))->create();
+
+    $this->actingAs($this->admin)
+        ->get(route('clientes.index'))
+        ->assertInertia(fn ($page) => $page
+            ->has('bahias', 1)
+            ->where('bahias.0.nombre', 'Bahía 1')
+            ->where('bahias.0.cliente_ids', [$cliente->id]));
+
+    $sinPermiso = usuarioConPermisos($this->tenant, [TenantPermission::ClientesVer]);
+
+    $this->actingAs($sinPermiso)
+        ->get(route('clientes.index'))
+        ->assertInertia(fn ($page) => $page->has('bahias', 0));
 });
 
 test('un usuario sin permiso de ver clientes no puede acceder', function () {
