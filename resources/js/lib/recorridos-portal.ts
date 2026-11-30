@@ -1,6 +1,7 @@
 import {
     Archive,
     CircleHelp,
+    Download,
     FileText,
     Filter,
     Gauge,
@@ -8,6 +9,7 @@ import {
     Info,
     KeyRound,
     LayoutGrid,
+    MapPin,
     ListChecks,
     Menu,
     Monitor,
@@ -17,7 +19,16 @@ import {
     Sparkles,
     UserRound,
 } from 'lucide-react';
-import type { Recorrido } from '@/lib/recorrido';
+import type { Recorrido, PasoRecorrido } from '@/lib/recorrido';
+
+/** El botón "Exportar" de las listas: en la tabla o, en el celular, sobre la lista. */
+const PASO_EXPORTAR: PasoRecorrido = {
+    elemento: 'exportar',
+    icono: Download,
+    titulo: 'Exporta a Excel',
+    descripcion:
+        'Descarga la lista tal como la estás viendo, con la búsqueda y los filtros que tengas aplicados, en un archivo que se abre en Excel.',
+};
 
 /**
  * Los recorridos guiados del portal de clientes. Cada `clave` debe existir en el enum
@@ -67,12 +78,13 @@ export const RECORRIDO_EQUIPOS: Recorrido = {
             descripcion:
                 'Toca un equipo para ver su historial y descargar sus certificados e informes.',
         },
+        PASO_EXPORTAR,
         {
             elemento: 'portal-menu',
             icono: Menu,
             titulo: 'Menú',
             descripcion:
-                'Cambia entre tus equipos y tu cuenta, o sal del portal.',
+                'Cambia entre tus equipos, el seguimiento de tus bahías (si tienes) y tu cuenta, o sal del portal.',
         },
         {
             elemento: 'ayuda',
@@ -160,5 +172,46 @@ export const RECORRIDO_CUENTA: Recorrido = {
             descripcion:
                 'Escribe la actual y la nueva (al menos 8 caracteres) y guarda.',
         },
+    ],
+};
+
+export const RECORRIDO_SEGUIMIENTO: Recorrido = {
+    clave: 'seguimiento',
+    pasos: [
+        {
+            icono: MapPin,
+            titulo: 'Seguimiento por bahía',
+            descripcion:
+                'Aquí ves los equipos de los ingresos de tus bahías y en qué etapa va cada uno, del ingreso más reciente al más antiguo.',
+        },
+        {
+            elemento: 'seguimiento-estados',
+            icono: LayoutGrid,
+            titulo: 'Filtra por etapa',
+            descripcion:
+                'Cuántos equipos hay en cada etapa. Toca una tarjeta para ver solo esos; Pendientes junta todos los que aún no se entregan.',
+        },
+        {
+            elemento: 'seguimiento-bahias',
+            icono: Filter,
+            titulo: 'Elige una bahía',
+            descripcion:
+                'Si tienes varias bahías, ve los equipos de todas o de una sola.',
+        },
+        {
+            elemento: 'seguimiento-buscar',
+            icono: Search,
+            titulo: 'Busca un equipo',
+            descripcion:
+                'Escribe su código, modelo, serie o el código del ingreso.',
+        },
+        {
+            elemento: 'seguimiento-lista',
+            icono: History,
+            titulo: 'Los equipos',
+            descripcion:
+                'Toca un equipo para ver su historial paso a paso, sus fotos de recepción y sus certificados e informes.',
+        },
+        PASO_EXPORTAR,
     ],
 };

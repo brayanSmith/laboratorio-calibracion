@@ -340,6 +340,7 @@ export default function DataTable<TData extends RowData>({
                             )
                         }
                         data-test="data-table-exportar"
+                        data-tour="exportar"
                     >
                         <Download className="h-4 w-4" /> Exportar
                     </Button>

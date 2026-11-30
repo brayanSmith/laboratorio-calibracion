@@ -371,6 +371,7 @@ export function ContenidoSeguimientoBahias({
             <section
                 className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
                 aria-label="Filtrar por estado"
+                data-tour="seguimiento-estados"
             >
                 {TARJETAS.filter(
                     ({ clave }) =>
@@ -425,7 +426,10 @@ export function ContenidoSeguimientoBahias({
                 data-test="seguimiento-bahias-equipos"
             >
                 {bahias.length > 1 ? (
-                    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                    <div
+                        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                        data-tour="seguimiento-bahias"
+                    >
                         {[
                             {
                                 id: TODAS,
@@ -457,7 +461,7 @@ export function ContenidoSeguimientoBahias({
 
                 {/* En el celular, tarjetas con su buscador. */}
                 <div className="grid gap-2 md:hidden">
-                    <div className="relative">
+                    <div className="relative" data-tour="seguimiento-buscar">
                         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             value={busqueda}
@@ -479,7 +483,7 @@ export function ContenidoSeguimientoBahias({
                             )
                         }
                     />
-                    <ul className="grid gap-2">
+                    <ul className="grid gap-2" data-tour="seguimiento-lista">
                         {visiblesMovil.map((equipo) => (
                             <TarjetaEquipo
                                 key={
@@ -499,7 +503,7 @@ export function ContenidoSeguimientoBahias({
                 </div>
 
                 {/* En pantallas grandes, la tabla de la app: se ordena y filtra por columna. */}
-                <div className="hidden md:block">
+                <div className="hidden md:block" data-tour="seguimiento-lista">
                     <DataTable
                         key={`${control}-${bahia}`}
                         data={visibles}

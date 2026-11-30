@@ -22,6 +22,7 @@ export default function BotonExportarMovil({
                 disabled={cantidad === 0}
                 onClick={onExportar}
                 data-test="portal-exportar-movil"
+                data-tour="exportar"
             >
                 <Download className="size-4" />
                 Exportar

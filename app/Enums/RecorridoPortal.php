@@ -13,4 +13,5 @@ enum RecorridoPortal: string
     case Equipo = 'equipo';
     case TrazaEquipo = 'traza-equipo';
     case Cuenta = 'cuenta';
+    case Seguimiento = 'seguimiento';
 }

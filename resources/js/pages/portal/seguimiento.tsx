@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_SEGUIMIENTO } from '@/lib/recorridos-portal';
 import { ContenidoSeguimientoBahias } from '@/pages/seguimiento/bahias';
 import type { BahiaCliente } from '@/pages/seguimiento/bahias';
 import type { EquipoSeguimiento } from '@/pages/seguimiento/show';
@@ -15,6 +17,8 @@ type Props = {
  * correo, sin tener que pedirlo, porque el cliente ya inició sesión.
  */
 export default function PortalSeguimiento({ bahias, equipos }: Props) {
+    useRecorrido(RECORRIDO_SEGUIMIENTO, { pagina: true });
+
     return (
         <>
             <Head title="Seguimiento por bahía" />
