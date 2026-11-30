@@ -26,7 +26,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import BotonExportarMovil from '@/components/portal/boton-exportar-movil';
 import { useRecorrido } from '@/hooks/use-recorrido';
+import { descargarCsv } from '@/lib/exportar-csv';
+import type { ColumnaExportar } from '@/lib/exportar-csv';
 import { formatearFecha } from '@/lib/fechas';
 import { RECORRIDO_EQUIPOS } from '@/lib/recorridos-portal';
 import { cn } from '@/lib/utils';
@@ -94,6 +97,34 @@ const TARJETAS: {
 ];
 
 const columnHelper = createDataTableColumnHelper<EquipoPortal>();
+
+/** Las columnas del archivo que se descarga con "Exportar". */
+const EXPORTAR: { archivo: string; columnas: ColumnaExportar<EquipoPortal>[] } =
+    {
+        archivo: 'mis-equipos',
+        columnas: [
+            { titulo: 'Código', valor: (equipo) => equipo.codigo },
+            { titulo: 'Tipo de equipo', valor: (equipo) => equipo.tipo_equipo },
+            { titulo: 'Modelo', valor: (equipo) => equipo.modelo },
+            {
+                titulo: 'Número de serie',
+                valor: (equipo) => equipo.numero_serie,
+            },
+            { titulo: 'Área', valor: (equipo) => equipo.area },
+            { titulo: 'Bahía', valor: (equipo) => equipo.bahia },
+            {
+                titulo: 'Estado',
+                valor: (equipo) => ESTADOS[equipo.estado_vencimiento].etiqueta,
+            },
+            {
+                titulo: 'Próximo servicio',
+                valor: (equipo) =>
+                    equipo.fecha_proximo_servicio
+                        ? formatearFecha(equipo.fecha_proximo_servicio)
+                        : null,
+            },
+        ],
+    };
 
 /**
  * Los equipos del cliente (los suyos y los de sus bahías) con su estado y su próximo
@@ -275,6 +306,7 @@ export default function PortalEquipos({ equipos }: Props) {
                         columns={columns}
                         pageSize={15}
                         rowTestId="portal-equipo-row"
+                        exportar={EXPORTAR}
                         searchPlaceholder="Buscar equipos..."
                         emptyMessage="Todavía no tienes equipos registrados."
                         onFilaClick={(equipo) =>
@@ -376,6 +408,13 @@ function ListaEquiposMovil({
                     </button>
                 ))}
             </div>
+
+            <BotonExportarMovil
+                cantidad={filtrados.length}
+                onExportar={() =>
+                    descargarCsv(EXPORTAR.archivo, EXPORTAR.columnas, filtrados)
+                }
+            />
 
             {filtrados.length === 0 ? (
                 <p

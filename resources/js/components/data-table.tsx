@@ -9,6 +9,7 @@ import {
     ChevronRight,
     ChevronsUpDown,
     ChevronUp,
+    Download,
     FilterX,
     Search,
     Trash2,
@@ -23,6 +24,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useResizableTable } from '@/hooks/use-resizable-table';
 import { cn } from '@/lib/utils';
+import { descargarCsv } from '@/lib/exportar-csv';
+import type { ColumnaExportar } from '@/lib/exportar-csv';
 import { dataTableFeatures, withColumnFilters } from '@/lib/data-table';
 import { esFecha, formatearFecha } from '@/lib/fechas';
 import { iconoDeColumna } from '@/lib/iconos-columnas';
@@ -62,6 +65,15 @@ type Props<TData extends RowData> = {
         url: string;
         /** Nombre en plural de los registros, ej. "ítems". */
         nombre: string;
+    };
+    /**
+     * Muestra el botón "Exportar", que descarga en CSV las filas filtradas (todas las
+     * páginas) con esas columnas.
+     */
+    exportar?: {
+        /** Nombre del archivo, sin extensión. */
+        archivo: string;
+        columnas: ColumnaExportar<TData>[];
     };
 };
 
@@ -119,6 +131,7 @@ export default function DataTable<TData extends RowData>({
     onFilaClick,
     claseFila,
     eliminarPorLote,
+    exportar,
 }: Props<TData>) {
     // Cada columna filtra por texto (sin tildes ni mayúsculas) o, si declara opciones, por
     // coincidencia exacta con la opción elegida.
@@ -307,6 +320,28 @@ export default function DataTable<TData extends RowData>({
                         data-test="data-table-clear-filters"
                     >
                         <FilterX className="h-4 w-4" /> Limpiar filtros
+                    </Button>
+                ) : null}
+
+                {exportar ? (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="ml-auto"
+                        disabled={totalRows === 0}
+                        onClick={() =>
+                            descargarCsv(
+                                exportar.archivo,
+                                exportar.columnas,
+                                table
+                                    .getPrePaginatedRowModel()
+                                    .rows.map((row) => row.original),
+                            )
+                        }
+                        data-test="data-table-exportar"
+                    >
+                        <Download className="h-4 w-4" /> Exportar
                     </Button>
                 ) : null}
 

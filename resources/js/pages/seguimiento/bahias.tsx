@@ -18,7 +18,11 @@ import { useMemo, useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import DataTable from '@/components/data-table';
 import { Button } from '@/components/ui/button';
+import BotonExportarMovil from '@/components/portal/boton-exportar-movil';
 import { Input } from '@/components/ui/input';
+import { descargarCsv } from '@/lib/exportar-csv';
+import type { ColumnaExportar } from '@/lib/exportar-csv';
+import { formatearFechaHora } from '@/lib/fechas';
 import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import {
@@ -183,6 +187,35 @@ function coincideControl(equipo: EquipoSeguimiento, control: Control): boolean {
 }
 
 const TODAS = 0;
+
+/** Las columnas del archivo que se descarga con "Exportar". */
+const EXPORTAR: {
+    archivo: string;
+    columnas: ColumnaExportar<EquipoSeguimiento>[];
+} = {
+    archivo: 'seguimiento-por-bahia',
+    columnas: [
+        { titulo: 'Ingreso', valor: (equipo) => equipo.ingreso },
+        { titulo: 'Bahía', valor: (equipo) => equipo.bahia },
+        { titulo: 'Código', valor: (equipo) => equipo.codigo },
+        { titulo: 'Tipo de equipo', valor: (equipo) => equipo.tipo_equipo },
+        { titulo: 'Modelo', valor: (equipo) => equipo.modelo },
+        { titulo: 'Número de serie', valor: (equipo) => equipo.numero_serie },
+        { titulo: 'Servicio', valor: (equipo) => equipo.tipo_servicio },
+        { titulo: 'Etapa', valor: controlDe },
+        {
+            titulo: 'Último estado',
+            valor: (equipo) => equipo.historial.at(-1)?.estado,
+        },
+        {
+            titulo: 'Fecha de ingreso',
+            valor: (equipo) =>
+                equipo.fecha_ingreso
+                    ? formatearFechaHora(equipo.fecha_ingreso)
+                    : null,
+        },
+    ],
+};
 
 /**
  * Seguimiento por bahía: con el enlace que le llegó por correo, el cliente ve en una sola
@@ -436,9 +469,16 @@ export function ContenidoSeguimientoBahias({
                             aria-label="Buscar equipo"
                         />
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                        {visiblesMovil.length} equipos
-                    </p>
+                    <BotonExportarMovil
+                        cantidad={visiblesMovil.length}
+                        onExportar={() =>
+                            descargarCsv(
+                                EXPORTAR.archivo,
+                                EXPORTAR.columnas,
+                                visiblesMovil,
+                            )
+                        }
+                    />
                     <ul className="grid gap-2">
                         {visiblesMovil.map((equipo) => (
                             <TarjetaEquipo
@@ -468,6 +508,7 @@ export function ContenidoSeguimientoBahias({
                         emptyMessage="No hay equipos en este estado."
                         pageSize={25}
                         rowTestId="seguimiento-equipo"
+                        exportar={EXPORTAR}
                     />
                 </div>
             </section>
