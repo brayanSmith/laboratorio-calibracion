@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Building2,
@@ -6,6 +6,7 @@ import {
     ChevronDown,
     ClipboardCheck,
     Gauge,
+    LogOut,
     ShieldCheck,
     UsersRound,
     Wrench,
@@ -20,7 +21,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { dashboard, login } from '@/routes';
+import { dashboard, login, logout } from '@/routes';
 import { login as portalLogin } from '@/routes/portal';
 
 const features = [
@@ -109,6 +110,23 @@ function MenuIniciarSesion({
     );
 }
 
+/** Para quien ya entró al panel: salir sin tener que ir hasta su menú de usuario. */
+function BotonCerrarSesion({ size = 'default' }: { size?: 'default' | 'lg' }) {
+    return (
+        <Button asChild variant="outline" size={size}>
+            <Link
+                href={logout()}
+                as="button"
+                onClick={() => router.flushAll()}
+                data-test="welcome-cerrar-sesion"
+            >
+                <LogOut />
+                Cerrar sesión
+            </Link>
+        </Button>
+    );
+}
+
 export default function Welcome() {
     const { auth, plataforma } = usePage().props;
     const nombre = plataforma.nombre;
@@ -145,9 +163,12 @@ export default function Welcome() {
                     </div>
                     <nav className="flex items-center gap-2">
                         {auth.user ? (
-                            <Button asChild>
-                                <Link href={dashboard()}>Ir al panel</Link>
-                            </Button>
+                            <>
+                                <Button asChild>
+                                    <Link href={dashboard()}>Ir al panel</Link>
+                                </Button>
+                                <BotonCerrarSesion />
+                            </>
                         ) : (
                             <MenuIniciarSesion variant="outline" />
                         )}
@@ -172,12 +193,15 @@ export default function Welcome() {
                         </p>
                         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                             {auth.user ? (
-                                <Button asChild size="lg">
-                                    <Link href={dashboard()}>
-                                        Ir al panel
-                                        <ArrowRight />
-                                    </Link>
-                                </Button>
+                                <>
+                                    <Button asChild size="lg">
+                                        <Link href={dashboard()}>
+                                            Ir al panel
+                                            <ArrowRight />
+                                        </Link>
+                                    </Button>
+                                    <BotonCerrarSesion size="lg" />
+                                </>
                             ) : (
                                 <MenuIniciarSesion size="lg" />
                             )}
