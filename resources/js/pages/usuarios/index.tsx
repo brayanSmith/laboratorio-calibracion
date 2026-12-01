@@ -14,6 +14,8 @@ import CreateUsuarioModal from '@/components/usuarios/create-usuario-modal';
 import EditUsuarioModal from '@/components/usuarios/edit-usuario-modal';
 import { index } from '@/routes/usuarios';
 import type { TenantRoleOption, Usuario } from '@/types';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_USUARIOS } from '@/lib/recorridos-laboratorio';
 
 type Props = {
     usuarios: Usuario[];
@@ -23,6 +25,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<Usuario>();
 
 export default function UsuariosIndex({ usuarios, roles }: Props) {
+    useRecorrido(RECORRIDO_USUARIOS, { pagina: true });
     const [editingUsuario, setEditingUsuario] = useState<Usuario | null>(null);
     const [editOpen, setEditOpen] = useState(false);
     const [resettingUsuario, setResettingUsuario] = useState<Usuario | null>(
@@ -105,7 +108,10 @@ export default function UsuariosIndex({ usuarios, roles }: Props) {
                     />
 
                     <CreateUsuarioModal roles={roles}>
-                        <Button data-test="usuarios-new-button">
+                        <Button
+                            data-test="usuarios-new-button"
+                            data-tour="nuevo"
+                        >
                             <Plus /> Nuevo usuario
                         </Button>
                     </CreateUsuarioModal>

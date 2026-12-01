@@ -6,6 +6,8 @@ import SubirDocumentacionModal from '@/components/equipos/subir-documentacion-mo
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_EQUIPOS } from '@/lib/recorridos-laboratorio';
 import { index } from '@/routes/equipos';
 import type { Equipo, EquipoFormOptions } from '@/types';
 
@@ -15,6 +17,7 @@ type Props = {
 };
 
 export default function EquiposIndex({ equipos, options }: Props) {
+    useRecorrido(RECORRIDO_EQUIPOS, { pagina: true });
     const { can } = usePermissions();
 
     return (
@@ -37,6 +40,7 @@ export default function EquiposIndex({ equipos, options }: Props) {
                                 <Button
                                     variant="outline"
                                     data-test="equipos-subir-documentacion-button"
+                                    data-tour="subir-documentacion"
                                 >
                                     <FileUp /> Subir documentación
                                 </Button>
@@ -44,7 +48,10 @@ export default function EquiposIndex({ equipos, options }: Props) {
                         ) : null}
                         {can('equipos.crear') ? (
                             <CreateEquipoModal options={options}>
-                                <Button data-test="equipos-new-button">
+                                <Button
+                                    data-test="equipos-new-button"
+                                    data-tour="nuevo"
+                                >
                                     <Plus /> Nuevo equipo
                                 </Button>
                             </CreateEquipoModal>

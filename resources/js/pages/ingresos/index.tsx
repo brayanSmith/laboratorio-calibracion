@@ -28,7 +28,9 @@ import VerIngresoModal from '@/components/ingresos/ver-ingreso-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
 import { colorEstadoIngreso, estadosIngreso } from '@/lib/estados-ingreso';
+import { RECORRIDO_INGRESOS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/ingresos';
 import type { Ingreso, IngresoOption, IngresoOptions } from '@/types';
 
@@ -46,6 +48,7 @@ export default function IngresosIndex({
     novedadesIngreso,
     programacionesPendientes,
 }: Props) {
+    useRecorrido(RECORRIDO_INGRESOS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('ingresos.editar');
     const canDelete = can('ingresos.eliminar');
@@ -277,7 +280,10 @@ export default function IngresosIndex({
                     <div className="flex flex-wrap items-center gap-2">
                         {can('ingresos.crear') ? (
                             <CreateIngresoModal options={options}>
-                                <Button data-test="ingresos-new-button">
+                                <Button
+                                    data-test="ingresos-new-button"
+                                    data-tour="nuevo"
+                                >
                                     <Plus /> Nuevo ingreso
                                 </Button>
                             </CreateIngresoModal>

@@ -31,6 +31,8 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_RECORDATORIO } from '@/lib/recorridos-laboratorio';
 import { show } from '@/routes/recordatorio';
 import type {
     Bahia,
@@ -162,6 +164,7 @@ export default function RecordatorioShow({
     variables_plantilla,
     asignacion_bahias,
 }: Props) {
+    useRecorrido(RECORRIDO_RECORDATORIO, { pagina: true });
     const { can } = usePermissions();
     const puedeEditar = can('recordatorios.editar');
     const [activo, setActivo] = useState(recordatorio.activo);
@@ -259,7 +262,7 @@ export default function RecordatorioShow({
                 </section>
 
                 <Tabs defaultValue="configuracion">
-                    <TabsList>
+                    <TabsList data-tour="pestanas">
                         <TabsTrigger
                             value="configuracion"
                             data-test="recordatorio-tab-configuracion"

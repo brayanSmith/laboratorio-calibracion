@@ -92,6 +92,7 @@ export function AgendarAcciones() {
                 ref={desplazamiento.ref}
                 onScroll={desplazamiento.onScroll}
                 aria-label="Accesos rápidos"
+                data-tour="atajos"
                 className={cn(
                     'relative flex snap-x [scrollbar-width:none] items-end gap-0.5 overflow-x-auto overscroll-x-contain rounded-b-3xl px-1.5 pt-7 md:snap-none md:items-center md:gap-1 md:overflow-visible md:rounded-none md:p-0 [&::-webkit-scrollbar]:hidden',
                     desplazamiento.desborda ? 'pb-4' : 'pb-1.5',

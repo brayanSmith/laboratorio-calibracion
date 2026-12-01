@@ -1,5 +1,6 @@
 import { AgendarAcciones } from '@/components/agendar-acciones';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import BotonRecorrido from '@/components/recorrido/boton-recorrido';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
@@ -15,6 +16,8 @@ export function AppSidebarHeader({
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
             <AgendarAcciones />
+            {/* En el celular los atajos bajan a una barra fija: la ayuda queda a la derecha. */}
+            <BotonRecorrido conTexto className="ml-auto md:ml-0" />
         </header>
     );
 }

@@ -29,8 +29,10 @@ import TarjetasEstado, {
 import type { TarjetaEstado } from '@/components/tarjetas-estado';
 import { Badge } from '@/components/ui/badge';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
 import { OPCIONES_SI_NO } from '@/lib/data-table';
 import { hoyLocal } from '@/lib/plazo-servicio';
+import { RECORRIDO_DESPACHOS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/despachos';
 import type { Despacho, DespachoOptions } from '@/types';
 import { CeldaEquipo, textoEquipo } from '@/components/equipos/celdas-equipo';
@@ -56,6 +58,7 @@ export default function DespachosIndex({
     clientes,
     novedadesDespacho,
 }: Props) {
+    useRecorrido(RECORRIDO_DESPACHOS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('despachos.editar');
     const canDelete = can('despachos.eliminar');

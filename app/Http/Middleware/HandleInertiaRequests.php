@@ -69,6 +69,8 @@ class HandleInertiaRequests extends Middleware
             'pendientes' => fn () => $this->pendientes($user),
             'porAgendar' => fn () => $this->porAgendar($user),
             'importacionesSinLeer' => fn () => $this->importacionesSinLeer($user),
+            // Los recorridos guiados del laboratorio que ya vio (el portal manda los del cliente).
+            'recorridosVistos' => fn () => $user?->recorridosVistos() ?? [],
             'notificacionesSinLeer' => fn () => $this->notificacionesSinLeer($user),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

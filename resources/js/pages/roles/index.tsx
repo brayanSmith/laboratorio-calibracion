@@ -13,6 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/roles';
 import type { PermissionCatalogGroup, RoleSummary } from '@/types';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_ROLES } from '@/lib/recorridos-laboratorio';
 
 type Props = {
     roles: RoleSummary[];
@@ -22,6 +24,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<RoleSummary>();
 
 export default function RolesIndex({ roles, catalog }: Props) {
+    useRecorrido(RECORRIDO_ROLES, { pagina: true });
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [roleEditing, setRoleEditing] = useState<RoleSummary | null>(null);
@@ -102,7 +105,7 @@ export default function RolesIndex({ roles, catalog }: Props) {
                     />
 
                     <CreateRoleModal catalog={catalog}>
-                        <Button data-test="roles-new-button">
+                        <Button data-test="roles-new-button" data-tour="nuevo">
                             <Plus /> Nuevo rol
                         </Button>
                     </CreateRoleModal>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RecorridoLaboratorio;
 use App\Modules\Catalogos\Models\Bahia;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Appends;
@@ -37,6 +38,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int|null $tenant_id
  * @property bool $is_platform_admin
  * @property bool $must_change_password
+ * @property list<string>|null $recorridos_vistos los recorridos guiados del laboratorio que ya vio
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Tenant|null $tenant
@@ -44,7 +46,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Appends(['avatar'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'recorridos_vistos'])]
 class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -57,6 +59,37 @@ class User extends Authenticatable implements PasskeyUser
     public function usaPanelPlataforma(): bool
     {
         return $this->is_platform_admin && config('app.multi_tenant');
+    }
+
+    /**
+     * Los recorridos guiados del laboratorio que el usuario ya vio. Se descartan los que ya
+     * no existen (p. ej. uno que cambió de versión).
+     *
+     * @return list<string>
+     */
+    public function recorridosVistos(): array
+    {
+        return array_values(array_filter(
+            $this->recorridos_vistos ?? [],
+            fn (mixed $clave): bool => is_string($clave) && RecorridoLaboratorio::tryFrom($clave) !== null,
+        ));
+    }
+
+    /**
+     * Anota que el usuario vio el recorrido, sin tocar su fecha de actualización (no es un
+     * cambio de sus datos).
+     */
+    public function marcarRecorridoVisto(RecorridoLaboratorio $recorrido): void
+    {
+        $vistos = $this->recorridosVistos();
+
+        if (in_array($recorrido->value, $vistos, true)) {
+            return;
+        }
+
+        $this->recorridos_vistos = [...$vistos, $recorrido->value];
+
+        static::withoutTimestamps(fn () => $this->save());
     }
 
     /**
@@ -130,6 +163,7 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'is_platform_admin' => 'boolean',
             'must_change_password' => 'boolean',
+            'recorridos_vistos' => 'array',
         ];
     }
 }

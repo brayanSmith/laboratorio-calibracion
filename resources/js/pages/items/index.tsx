@@ -22,6 +22,8 @@ import MovimientosItemModal from '@/components/items/movimientos-item-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_ITEMS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/items';
 import type { Item } from '@/types';
 
@@ -55,6 +57,7 @@ function estadoStock(stock: number): { etiqueta: string; clases: string } {
 }
 
 export default function ItemsIndex({ items }: Props) {
+    useRecorrido(RECORRIDO_ITEMS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('items.editar');
     const canDelete = can('items.eliminar');
@@ -230,7 +233,10 @@ export default function ItemsIndex({ items }: Props) {
 
                     {can('items.crear') ? (
                         <CreateItemModal>
-                            <Button data-test="items-new-button">
+                            <Button
+                                data-test="items-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nuevo ítem
                             </Button>
                         </CreateItemModal>

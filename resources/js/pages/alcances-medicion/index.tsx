@@ -11,6 +11,8 @@ import DataTable, {
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_ALCANCES_MEDICION } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/alcances-medicion';
 import type {
     AlcanceMedicion,
@@ -37,6 +39,7 @@ export default function AlcancesMedicionIndex({
     especificaciones,
     unidadesMedida,
 }: Props) {
+    useRecorrido(RECORRIDO_ALCANCES_MEDICION, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('alcances-medicion.editar');
     const canDelete = can('alcances-medicion.eliminar');
@@ -123,7 +126,10 @@ export default function AlcancesMedicionIndex({
                             especificaciones={especificaciones}
                             unidadesMedida={unidadesMedida}
                         >
-                            <Button data-test="alcances-medicion-new-button">
+                            <Button
+                                data-test="alcances-medicion-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nuevo alcance
                             </Button>
                         </CreateAlcanceMedicionModal>

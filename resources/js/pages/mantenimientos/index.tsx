@@ -42,6 +42,7 @@ import PlazoServicioCelda from '@/components/plazo-servicio-celda';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
 import {
     estadoServicioMantenimiento,
     estadosServicio,
@@ -51,6 +52,7 @@ import {
     colorEstadoEquipoMantenimiento,
     estadosEquipoMantenimiento,
 } from '@/lib/estados-mantenimiento';
+import { RECORRIDO_MANTENIMIENTOS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/mantenimientos';
 import type {
     Mantenimiento,
@@ -85,6 +87,7 @@ export default function MantenimientosIndex({
     novedadesMantenimiento,
     items,
 }: Props) {
+    useRecorrido(RECORRIDO_MANTENIMIENTOS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('mantenimientos.editar');
     const canDelete = can('mantenimientos.eliminar');
@@ -439,7 +442,7 @@ export default function MantenimientosIndex({
                 />
 
                 <Tabs defaultValue="local">
-                    <TabsList>
+                    <TabsList data-tour="pestanas">
                         <TabsTrigger value="local" className="gap-1.5">
                             <FlaskConical className="h-4 w-4" />
                             Local

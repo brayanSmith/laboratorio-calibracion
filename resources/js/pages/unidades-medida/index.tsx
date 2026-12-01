@@ -12,6 +12,8 @@ import CreateUnidadMedidaModal from '@/components/unidades-medida/create-unidad-
 import DeleteUnidadMedidaModal from '@/components/unidades-medida/delete-unidad-medida-modal';
 import EditUnidadMedidaModal from '@/components/unidades-medida/edit-unidad-medida-modal';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_UNIDADES_MEDIDA } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/unidades-medida';
 import type { UnidadMedida } from '@/types';
 
@@ -22,6 +24,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<UnidadMedida>();
 
 export default function UnidadesMedidaIndex({ unidadesMedida }: Props) {
+    useRecorrido(RECORRIDO_UNIDADES_MEDIDA, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('unidades-medida.editar');
     const canDelete = can('unidades-medida.eliminar');
@@ -101,7 +104,10 @@ export default function UnidadesMedidaIndex({ unidadesMedida }: Props) {
 
                     {can('unidades-medida.crear') ? (
                         <CreateUnidadMedidaModal>
-                            <Button data-test="unidades-medida-new-button">
+                            <Button
+                                data-test="unidades-medida-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nueva unidad de medida
                             </Button>
                         </CreateUnidadMedidaModal>

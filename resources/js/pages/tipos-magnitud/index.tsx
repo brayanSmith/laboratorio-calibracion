@@ -11,6 +11,8 @@ import DeleteTipoMagnitudModal from '@/components/tipos-magnitud/delete-tipo-mag
 import EditTipoMagnitudModal from '@/components/tipos-magnitud/edit-tipo-magnitud-modal';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_TIPOS_MAGNITUD } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/tipos-magnitud';
 import type { TipoMagnitud } from '@/types';
 
@@ -21,6 +23,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<TipoMagnitud>();
 
 export default function TiposMagnitudIndex({ tiposMagnitud }: Props) {
+    useRecorrido(RECORRIDO_TIPOS_MAGNITUD, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('tipos-magnitud.editar');
     const canDelete = can('tipos-magnitud.eliminar');
@@ -96,7 +99,10 @@ export default function TiposMagnitudIndex({ tiposMagnitud }: Props) {
 
                     {can('tipos-magnitud.crear') ? (
                         <CreateTipoMagnitudModal>
-                            <Button data-test="tipos-magnitud-new-button">
+                            <Button
+                                data-test="tipos-magnitud-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nuevo tipo de magnitud
                             </Button>
                         </CreateTipoMagnitudModal>

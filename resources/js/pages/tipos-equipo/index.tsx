@@ -15,6 +15,8 @@ import { tipoMantenimientoShortLabel } from '@/components/tipos-equipo/tipo-mant
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_TIPOS_EQUIPO } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/tipos-equipo';
 import type { TipoEquipo } from '@/types';
 
@@ -25,6 +27,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<TipoEquipo>();
 
 export default function TiposEquipoIndex({ tiposEquipo }: Props) {
+    useRecorrido(RECORRIDO_TIPOS_EQUIPO, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('tipos-equipo.editar');
     const canDelete = can('tipos-equipo.eliminar');
@@ -160,7 +163,10 @@ export default function TiposEquipoIndex({ tiposEquipo }: Props) {
 
                     {can('tipos-equipo.crear') ? (
                         <CreateTipoEquipoModal>
-                            <Button data-test="tipos-equipo-new-button">
+                            <Button
+                                data-test="tipos-equipo-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nuevo tipo de equipo
                             </Button>
                         </CreateTipoEquipoModal>

@@ -293,7 +293,10 @@ export default function DataTable<TData extends RowData>({
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
-                <div className="relative w-full max-w-sm">
+                <div
+                    className="relative w-full max-w-sm"
+                    data-tour="tabla-buscar"
+                >
                     <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         type="search"
@@ -398,7 +401,10 @@ export default function DataTable<TData extends RowData>({
                 />
             ) : null}
 
-            <div className="overflow-x-auto rounded-lg border">
+            <div
+                className="overflow-x-auto rounded-lg border"
+                data-tour="tabla"
+            >
                 <table
                     ref={tablaRef}
                     style={estiloTabla}
@@ -524,7 +530,10 @@ export default function DataTable<TData extends RowData>({
                                     })}
                             </tr>
                         ))}
-                        <tr className="border-t bg-background">
+                        <tr
+                            className="border-t bg-background"
+                            data-tour="tabla-filtros"
+                        >
                             {conSeleccion ? <th className="px-4 py-2" /> : null}
                             {leafHeaders.map((header) => {
                                 const column = header.column;

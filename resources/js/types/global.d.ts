@@ -40,6 +40,8 @@ declare module '@inertiajs/core' {
             importacionesSinLeer: number | null;
             /** Correos de ingreso del usuario que salieron o fallaron y aún no ve (null si no trabaja con ingresos). */
             notificacionesSinLeer: number | null;
+            /** Recorridos guiados que el usuario ya vio (en el portal, los del cliente). */
+            recorridosVistos: string[];
             [key: string]: unknown;
         };
     }
