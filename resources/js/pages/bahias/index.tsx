@@ -13,6 +13,8 @@ import DataTable, {
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_BAHIAS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/bahias';
 import type {
     Bahia,
@@ -36,6 +38,7 @@ export default function BahiasIndex({
     usuarios,
     clientes,
 }: Props) {
+    useRecorrido(RECORRIDO_BAHIAS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('bahias.editar');
     const canDelete = can('bahias.eliminar');
@@ -123,6 +126,7 @@ export default function BahiasIndex({
                                 <Button
                                     variant="outline"
                                     data-test="bahias-asignar-usuarios-button"
+                                    data-tour="asignar-usuarios"
                                 >
                                     <Users /> Asignar usuarios
                                 </Button>
@@ -136,6 +140,7 @@ export default function BahiasIndex({
                                 <Button
                                     variant="outline"
                                     data-test="bahias-asignar-clientes-button"
+                                    data-tour="asignar-clientes"
                                 >
                                     <Building2 /> Asignar clientes
                                 </Button>
@@ -143,7 +148,10 @@ export default function BahiasIndex({
                         ) : null}
                         {can('bahias.crear') ? (
                             <CreateBahiaModal areas={areas}>
-                                <Button data-test="bahias-new-button">
+                                <Button
+                                    data-test="bahias-new-button"
+                                    data-tour="nuevo"
+                                >
                                     <Plus /> Nueva bahía
                                 </Button>
                             </CreateBahiaModal>

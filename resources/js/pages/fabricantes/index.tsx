@@ -11,6 +11,8 @@ import EditFabricanteModal from '@/components/fabricantes/edit-fabricante-modal'
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_FABRICANTES } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/fabricantes';
 import type { Fabricante } from '@/types';
 
@@ -21,6 +23,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<Fabricante>();
 
 export default function FabricantesIndex({ fabricantes }: Props) {
+    useRecorrido(RECORRIDO_FABRICANTES, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('fabricantes.editar');
     const canDelete = can('fabricantes.eliminar');
@@ -100,7 +103,10 @@ export default function FabricantesIndex({ fabricantes }: Props) {
 
                     {can('fabricantes.crear') ? (
                         <CreateFabricanteModal>
-                            <Button data-test="fabricantes-new-button">
+                            <Button
+                                data-test="fabricantes-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nuevo fabricante
                             </Button>
                         </CreateFabricanteModal>

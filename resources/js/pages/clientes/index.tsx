@@ -14,6 +14,8 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_CLIENTES } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/clientes';
 import type { Bahia, Cliente } from '@/types';
 
@@ -26,6 +28,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<Cliente>();
 
 export default function ClientesIndex({ clientes, bahias }: Props) {
+    useRecorrido(RECORRIDO_CLIENTES, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('clientes.editar');
     const canDelete = can('clientes.eliminar');
@@ -154,6 +157,7 @@ export default function ClientesIndex({ clientes, bahias }: Props) {
                                 <Button
                                     variant="outline"
                                     data-test="clientes-asignar-bahias-button"
+                                    data-tour="asignar-bahias"
                                 >
                                     <MapPin /> Asignar bahías
                                 </Button>
@@ -161,7 +165,10 @@ export default function ClientesIndex({ clientes, bahias }: Props) {
                         ) : null}
                         {can('clientes.crear') ? (
                             <CreateClienteModal>
-                                <Button data-test="clientes-new-button">
+                                <Button
+                                    data-test="clientes-new-button"
+                                    data-tour="nuevo"
+                                >
                                     <Plus /> Nuevo cliente
                                 </Button>
                             </CreateClienteModal>

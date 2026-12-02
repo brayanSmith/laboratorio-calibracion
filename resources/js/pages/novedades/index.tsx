@@ -13,6 +13,8 @@ import EditNovedadModal from '@/components/novedades/edit-novedad-modal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_NOVEDADES } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/novedades';
 import type { Novedad } from '@/types';
 
@@ -23,6 +25,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<Novedad>();
 
 export default function NovedadesIndex({ novedades }: Props) {
+    useRecorrido(RECORRIDO_NOVEDADES, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('novedades.editar');
     const canDelete = can('novedades.eliminar');
@@ -138,7 +141,10 @@ export default function NovedadesIndex({ novedades }: Props) {
 
                     {can('novedades.crear') ? (
                         <CreateNovedadModal>
-                            <Button data-test="novedades-new-button">
+                            <Button
+                                data-test="novedades-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nueva novedad
                             </Button>
                         </CreateNovedadModal>

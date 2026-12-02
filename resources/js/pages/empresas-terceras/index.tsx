@@ -11,6 +11,8 @@ import EditEmpresaTerceroModal from '@/components/empresas-terceras/edit-empresa
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_EMPRESAS_TERCERAS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/empresas-terceras';
 import type { EmpresaTercero } from '@/types';
 
@@ -21,6 +23,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<EmpresaTercero>();
 
 export default function EmpresasTercerasIndex({ empresasTerceras }: Props) {
+    useRecorrido(RECORRIDO_EMPRESAS_TERCERAS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('empresas-terceras.editar');
     const canDelete = can('empresas-terceras.eliminar');
@@ -111,7 +114,10 @@ export default function EmpresasTercerasIndex({ empresasTerceras }: Props) {
 
                     {can('empresas-terceras.crear') ? (
                         <CreateEmpresaTerceroModal>
-                            <Button data-test="empresas-terceras-new-button">
+                            <Button
+                                data-test="empresas-terceras-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nuevo laboratorio tercero
                             </Button>
                         </CreateEmpresaTerceroModal>

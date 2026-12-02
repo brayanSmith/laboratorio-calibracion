@@ -41,6 +41,7 @@ import PlazoServicioCelda from '@/components/plazo-servicio-celda';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
 import {
     estadoFinalEquipoCalibracion,
     estadosFinalesEquipoCalibracion,
@@ -50,6 +51,7 @@ import {
     estadosServicio,
     opcionesEstadoServicio,
 } from '@/lib/estado-servicio';
+import { RECORRIDO_CALIBRACIONES } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/calibraciones';
 import type {
     Calibracion,
@@ -89,6 +91,7 @@ export default function CalibracionesIndex({
     procedimientos,
     novedadesCalibracion,
 }: Props) {
+    useRecorrido(RECORRIDO_CALIBRACIONES, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('calibraciones.editar');
     const canDelete = can('calibraciones.eliminar');
@@ -432,7 +435,7 @@ export default function CalibracionesIndex({
                 />
 
                 <Tabs defaultValue="local">
-                    <TabsList>
+                    <TabsList data-tour="pestanas">
                         <TabsTrigger value="local" className="gap-1.5">
                             <FlaskConical className="h-4 w-4" />
                             Local

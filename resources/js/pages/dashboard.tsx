@@ -22,6 +22,8 @@ import type {
     EquipoFormOptions,
     IndicadoresDashboard as IndicadoresDashboardData,
 } from '@/types';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_DASHBOARD } from '@/lib/recorridos-laboratorio';
 
 type Props = {
     /** Cada conteo llega null si el rol no tiene habilitada esa tarjeta. */
@@ -59,6 +61,7 @@ export default function Dashboard({
     options,
     indicadores,
 }: Props) {
+    useRecorrido(RECORRIDO_DASHBOARD, { pagina: true });
     // Cada pulsación de "Ver" vuelve a montar la tabla ya filtrada, sin pedir nada al servidor.
     const [vista, setVista] = useState<{
         n: number;
@@ -118,7 +121,10 @@ export default function Dashboard({
             ) : null}
 
             {tarjetasVisibles.length > 0 ? (
-                <div className="grid auto-rows-min gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <div
+                    className="grid auto-rows-min gap-4 md:grid-cols-2 xl:grid-cols-4"
+                    data-tour="tarjetas"
+                >
                     {tarjetasVisibles.map((tarjeta) => (
                         <Card
                             key={tarjeta.testId}
@@ -232,7 +238,10 @@ function PestanasDashboard({ pestanas }: { pestanas: PestanaDashboard[] }) {
 
     return (
         <Tabs value={activa} onValueChange={cambiar} className="min-w-0 gap-4">
-            <TabsList className="grid w-full grid-cols-2 gap-1 group-data-[orientation=horizontal]/tabs:h-auto sm:flex sm:w-fit sm:flex-wrap sm:justify-start">
+            <TabsList
+                data-tour="pestanas"
+                className="grid w-full grid-cols-2 gap-1 group-data-[orientation=horizontal]/tabs:h-auto sm:flex sm:w-fit sm:flex-wrap sm:justify-start"
+            >
                 {pestanas.map((pestana) => (
                     <TabsTrigger
                         key={pestana.value}

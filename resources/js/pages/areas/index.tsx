@@ -11,6 +11,8 @@ import DataTable, {
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_AREAS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/areas';
 import type { Area } from '@/types';
 
@@ -21,6 +23,7 @@ type Props = {
 const columnHelper = createDataTableColumnHelper<Area>();
 
 export default function AreasIndex({ areas }: Props) {
+    useRecorrido(RECORRIDO_AREAS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('areas.editar');
     const canDelete = can('areas.eliminar');
@@ -101,7 +104,10 @@ export default function AreasIndex({ areas }: Props) {
 
                     {can('areas.crear') ? (
                         <CreateAreaModal>
-                            <Button data-test="areas-new-button">
+                            <Button
+                                data-test="areas-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nueva área
                             </Button>
                         </CreateAreaModal>

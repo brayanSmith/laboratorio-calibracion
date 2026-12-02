@@ -18,6 +18,8 @@ import type {
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { index } from '@/routes/objetivos';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_OBJETIVOS } from '@/lib/recorridos-laboratorio';
 
 type Props = {
     objetivos: ObjetivoUsuario[];
@@ -66,6 +68,7 @@ export default function ObjetivosIndex({
     usuarios,
     tiposEquipo,
 }: Props) {
+    useRecorrido(RECORRIDO_OBJETIVOS, { pagina: true });
     // Al crear queda en null; el modal se abre con "formularioAbierto".
     const [editando, setEditando] = useState<ObjetivoUsuario | null>(null);
     const [formularioAbierto, setFormularioAbierto] = useState(false);
@@ -141,7 +144,7 @@ export default function ObjetivosIndex({
                 />
 
                 <Tabs defaultValue="usuarios">
-                    <TabsList>
+                    <TabsList data-tour="pestanas">
                         <TabsTrigger value="usuarios" className="gap-1.5">
                             <UserRound className="h-4 w-4" />
                             Por usuario

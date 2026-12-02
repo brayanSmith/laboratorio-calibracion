@@ -396,7 +396,7 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
+            <SidebarContent data-tour="menu">
                 <NavMain groups={mainNavGroups} />
             </SidebarContent>
 

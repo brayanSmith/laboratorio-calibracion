@@ -93,6 +93,7 @@ export default function TarjetasEstado({
 }) {
     return (
         <div
+            data-tour="tarjetas"
             className={cn(
                 'grid auto-rows-min gap-4 md:grid-cols-2',
                 tarjetas.length >= 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-4',

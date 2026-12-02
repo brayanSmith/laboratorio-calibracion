@@ -11,6 +11,8 @@ import DeleteProcedimientoCalibracionModal from '@/components/procedimientos-cal
 import EditProcedimientoCalibracionModal from '@/components/procedimientos-calibracion/edit-procedimiento-calibracion-modal';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useRecorrido } from '@/hooks/use-recorrido';
+import { RECORRIDO_PROCEDIMIENTOS } from '@/lib/recorridos-laboratorio';
 import { destroyLote, index } from '@/routes/procedimientos-calibracion';
 import type { ProcedimientoCalibracion } from '@/types';
 
@@ -23,6 +25,7 @@ const columnHelper = createDataTableColumnHelper<ProcedimientoCalibracion>();
 export default function ProcedimientosCalibracionIndex({
     procedimientosCalibracion,
 }: Props) {
+    useRecorrido(RECORRIDO_PROCEDIMIENTOS, { pagina: true });
     const { can } = usePermissions();
     const canEdit = can('procedimientos-calibracion.editar');
     const canDelete = can('procedimientos-calibracion.eliminar');
@@ -101,7 +104,10 @@ export default function ProcedimientosCalibracionIndex({
 
                     {can('procedimientos-calibracion.crear') ? (
                         <CreateProcedimientoCalibracionModal>
-                            <Button data-test="procedimientos-calibracion-new-button">
+                            <Button
+                                data-test="procedimientos-calibracion-new-button"
+                                data-tour="nuevo"
+                            >
                                 <Plus /> Nuevo procedimiento
                             </Button>
                         </CreateProcedimientoCalibracionModal>
