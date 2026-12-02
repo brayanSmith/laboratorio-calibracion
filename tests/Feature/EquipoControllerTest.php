@@ -12,9 +12,14 @@ use App\Modules\Catalogos\Models\UnidadMedida;
 use App\Modules\Equipos\Models\DocumentoEquipo;
 use App\Modules\Equipos\Models\Equipo;
 use App\Modules\Equipos\Models\EquipoEspecificacionTecnica;
+use App\Modules\Equipos\Models\EquipoHistorico;
 use App\Modules\Equipos\Models\EquipoProgramacion;
+use App\Modules\ServiciosTerceros\Http\Controllers\ServicioTerceroController;
+use App\Modules\ServiciosTerceros\Models\EmpresaTercero;
+use App\Modules\ServiciosTerceros\Models\ServicioTercero;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Storage::fake('public');
@@ -563,4 +568,174 @@ test('el listado de equipos trae el tipo de mantenimiento (A o B) de su tipo de 
         ->get(route('equipos.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('equipos.0.tipo_equipo.tipo_mantenimiento', 'B'));
+});
+
+/**
+ * @return array<string, mixed>
+ */
+function datosPatronInicial(EmpresaTercero $laboratorio, array $overrides = []): array
+{
+    return [
+        'pdf' => UploadedFile::fake()->create('certificado.pdf', 100, 'application/pdf'),
+        'numero_certificado' => 'CERT-0042',
+        'fecha_servicio' => '2026-10-15',
+        'empresa_tercero_id' => $laboratorio->id,
+        ...$overrides,
+    ];
+}
+
+test('al crear un equipo patron de referencia se registra su certificado inicial como servicio de tercero', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $this->actingAs($this->admin)
+        ->post(route('equipos.store'), datosEquipoBase($this->tenant, [
+            'patron_referencia' => '1',
+            'patron_inicial' => datosPatronInicial($laboratorio),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $equipo = Equipo::sole();
+    $servicio = ServicioTercero::sole();
+
+    expect($servicio->equipo_id)->toBe($equipo->id)
+        ->and($servicio->orden_trabajo_id)->toBeNull()
+        ->and($servicio->esPatronInicial())->toBeTrue()
+        ->and($servicio->tipo_servicio)->toBe('CALIBRACION')
+        ->and($servicio->estado_servicio)->toBe('FINALIZADO')
+        ->and($servicio->estado_final_equipo)->toBe('APROBADO')
+        ->and($servicio->numero_certificado)->toBe('CERT-0042')
+        ->and($servicio->fecha_servicio->toDateString())->toBe('2026-10-15')
+        ->and($servicio->fecha_realizacion->toDateString())->toBe('2026-10-15')
+        ->and($servicio->empresa_tercero_id)->toBe($laboratorio->id)
+        ->and($equipo->puedeRecibirPatronInicial())->toBeFalse();
+
+    Storage::disk('public')->assertExists($servicio->pdf_servicio);
+});
+
+test('el certificado inicial es opcional y se ignora si el equipo no es patron de referencia', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    $this->actingAs($this->admin)
+        ->post(route('equipos.store'), datosEquipoBase($this->tenant))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($this->admin)
+        ->post(route('equipos.store'), datosEquipoBase($this->tenant, [
+            'patron_inicial' => datosPatronInicial($laboratorio),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect(Equipo::count())->toBe(2)
+        ->and(ServicioTercero::exists())->toBeFalse();
+});
+
+test('si se sube el certificado inicial se exigen el numero, la fecha y el laboratorio', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $this->actingAs($this->admin)
+        ->post(route('equipos.store'), datosEquipoBase($this->tenant, [
+            'patron_referencia' => '1',
+            'patron_inicial' => datosPatronInicial($laboratorio, [
+                'numero_certificado' => null,
+                'fecha_servicio' => null,
+                'empresa_tercero_id' => null,
+            ]),
+        ]))
+        ->assertSessionHasErrors([
+            'patron_inicial.numero_certificado',
+            'patron_inicial.fecha_servicio',
+            'patron_inicial.empresa_tercero_id',
+        ]);
+
+    expect(Equipo::exists())->toBeFalse();
+});
+
+test('rechaza un laboratorio tercero de otro tenant en el certificado inicial', function () {
+    $ajeno = EmpresaTercero::factory()->create();
+
+    $this->actingAs($this->admin)
+        ->post(route('equipos.store'), datosEquipoBase($this->tenant, [
+            'patron_referencia' => '1',
+            'patron_inicial' => datosPatronInicial($ajeno),
+        ]))
+        ->assertSessionHasErrors('patron_inicial.empresa_tercero_id');
+});
+
+test('al editar un patron sin servicios se le puede subir el certificado inicial', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $equipo = crearEquipo($this->tenant);
+
+    $this->actingAs($this->admin)
+        ->put(route('equipos.update', $equipo), datosEquipoBase($this->tenant, [
+            'codigo' => $equipo->codigo,
+            'patron_referencia' => '1',
+            'patron_inicial' => datosPatronInicial($laboratorio),
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($equipo->patronInicial)->not->toBeNull()
+        ->and($equipo->fresh()->patron_referencia)->toBeTrue();
+});
+
+test('no deja subir el certificado inicial a un equipo que ya tiene servicios o ya tiene uno', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $conHistorico = crearEquipo($this->tenant, 'EQ-0003');
+    EquipoHistorico::factory()->for($conHistorico)->create(['tenant_id' => $this->tenant->id]);
+
+    $conPatron = crearEquipo($this->tenant, 'EQ-0002');
+    $conPatron->registrarPatronInicial(datosPatronInicial($laboratorio));
+
+    foreach ([$conHistorico, $conPatron] as $equipo) {
+        $this->actingAs($this->admin)
+            ->put(route('equipos.update', $equipo), datosEquipoBase($this->tenant, [
+                'codigo' => $equipo->codigo,
+                'patron_referencia' => '1',
+                'patron_inicial' => datosPatronInicial($laboratorio),
+            ]))
+            ->assertSessionHasErrors('patron_inicial.pdf');
+    }
+
+    expect(ServicioTercero::count())->toBe(1);
+});
+
+test('el listado de equipos indica a cuales aun se les puede subir el certificado inicial', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $sinServicios = crearEquipo($this->tenant, 'EQ-0001');
+    $conPatron = crearEquipo($this->tenant, 'EQ-0002');
+    $conPatron->registrarPatronInicial(datosPatronInicial($laboratorio));
+
+    $this->actingAs($this->admin)
+        ->get(route('equipos.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('equipos', fn ($equipos) => collect($equipos)->pluck('puede_subir_patron_inicial', 'id')->sortKeys()->all() === [
+                $sinServicios->id => true,
+                $conPatron->id => false,
+            ])
+            ->has('options.empresasTerceras', 1));
+});
+
+test('el certificado inicial aparece en el historial del equipo pero no en los listados de terceros', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $equipo = crearEquipo($this->tenant);
+    $servicio = $equipo->registrarPatronInicial(datosPatronInicial($laboratorio));
+
+    $this->actingAs($this->admin)
+        ->getJson(route('equipos.historial', $equipo))
+        ->assertOk()
+        ->assertJsonPath('servicios_terceros.0.id', $servicio->id)
+        ->assertJsonPath('servicios_terceros.0.es_patron_inicial', true)
+        ->assertJsonPath('servicios_terceros.0.orden_trabajo_codigo', null)
+        ->assertJsonPath('servicios_terceros.0.equipo_codigo', $equipo->codigo);
+
+    expect(ServicioTerceroController::listar($this->tenant->id, 'CALIBRACION'))->toBeEmpty();
+});
+
+test('un equipo con certificado inicial no se puede eliminar', function () {
+    $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $equipo = crearEquipo($this->tenant);
+    $equipo->registrarPatronInicial(datosPatronInicial($laboratorio));
+
+    $this->actingAs($this->admin)
+        ->delete(route('equipos.destroy', $equipo))
+        ->assertRedirect();
+
+    expect($equipo->fresh()->trashed())->toBeFalse();
 });

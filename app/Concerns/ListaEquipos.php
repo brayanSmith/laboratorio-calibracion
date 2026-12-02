@@ -12,8 +12,10 @@ use App\Modules\Catalogos\Models\TipoMagnitud;
 use App\Modules\Catalogos\Models\UnidadMedida;
 use App\Modules\Equipos\Models\DocumentoEquipo;
 use App\Modules\Equipos\Models\Equipo;
+use App\Modules\ServiciosTerceros\Models\EmpresaTercero;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 trait ListaEquipos
 {
@@ -34,6 +36,7 @@ trait ListaEquipos
                 ->where('tenant_id', $tenantId)
                 ->when($soloActivos, fn ($query) => $query->activos())
                 ->with($this->relacionesListadoEquipos())
+                ->conImpedimentosPatronInicial()
                 ->latest()
                 ->get()
                 ->map(fn (Equipo $equipo) => $this->conDocumentos($equipo))
@@ -65,12 +68,17 @@ trait ListaEquipos
     }
 
     /**
-     * Add the equipo's documents (with their public URL) to its array representation.
+     * Add the equipo's documents (with their public URL) to its array representation, and
+     * whether it can still get its certificado inicial de patrón (ver
+     * Equipo::puedeRecibirPatronInicial(); en un listado, cárguese con el scope
+     * conImpedimentosPatronInicial() para no hacer una consulta por equipo).
      *
      * @return array<string, mixed>
      */
     protected function conDocumentos(Equipo $equipo): array
     {
+        $puedeSubirPatronInicial = $equipo->puedeRecibirPatronInicial();
+
         $documentos = $equipo
             ->loadMissing(['equipoDocumentos' => fn ($query) => $query->latest()])
             ->equipoDocumentos
@@ -81,8 +89,9 @@ trait ListaEquipos
             ]);
 
         return [
-            ...$equipo->toArray(),
+            ...Arr::except($equipo->toArray(), ['patron_inicial_registrado', 'tiene_historicos', 'tiene_servicios']),
             'equipo_documentos' => $documentos,
+            'puede_subir_patron_inicial' => $puedeSubirPatronInicial,
         ];
     }
 
@@ -100,6 +109,7 @@ trait ListaEquipos
      *     tiposMagnitud: Collection<int, TipoMagnitud>,
      *     unidadesMedida: Collection<int, UnidadMedida>,
      *     alcancesMedicion: Collection<int, MedicionAlcance>,
+     *     empresasTerceras: Collection<int, EmpresaTercero>,
      * }
      */
     private function formOptions(int $tenantId): array
@@ -117,6 +127,7 @@ trait ListaEquipos
             'tiposMagnitud' => TipoMagnitud::query()->where('tenant_id', $tenantId)->orderBy('nombre')->get(['id', 'nombre']),
             'unidadesMedida' => UnidadMedida::query()->where('tenant_id', $tenantId)->orderBy('nombre')->get(['id', 'nombre', 'simbolo']),
             'alcancesMedicion' => MedicionAlcance::query()->where('tenant_id', $tenantId)->get(['tipo_equipo_id', 'modelo', 'alcance_indicacion']),
+            'empresasTerceras' => EmpresaTercero::query()->where('tenant_id', $tenantId)->orderBy('nombre')->get(['id', 'nombre']),
         ];
     }
 }

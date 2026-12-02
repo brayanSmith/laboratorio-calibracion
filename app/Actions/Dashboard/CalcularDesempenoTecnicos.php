@@ -241,6 +241,8 @@ class CalcularDesempenoTecnicos
     {
         return ServicioTercero::query()
             ->where('tenant_id', $tenantId)
+            // El certificado inicial de un patrón no es un servicio que haya gestionado el laboratorio.
+            ->whereNotNull('orden_trabajo_id')
             ->where('estado_servicio', 'FINALIZADO')
             ->whereIn('tipo_servicio', $tiposServicio)
             ->whereDate('fecha_realizacion', '>=', $filtros['desde'])

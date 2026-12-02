@@ -1,25 +1,25 @@
-import { useHttp } from '@inertiajs/react';
-import { Eye, Paperclip, Plus, Printer } from 'lucide-react';
+import { useHttp } from "@inertiajs/react";
+import { Eye, Paperclip, Plus, Printer } from "lucide-react";
 import {
     type PropsWithChildren,
     type ReactNode,
     useEffect,
     useMemo,
     useState,
-} from 'react';
-import { certificado } from '@/actions/App/Modules/Calibraciones/Http/Controllers/CalibracionController';
-import { historial } from '@/actions/App/Modules/Equipos/Http/Controllers/EquipoController';
-import { informe } from '@/actions/App/Modules/Mantenimientos/Http/Controllers/MantenimientoController';
-import VerCalibracionModal from '@/components/calibraciones/ver-calibracion-modal';
-import CargandoContenido from '@/components/cargando-contenido';
-import AgregarHistoricoModal from '@/components/equipos/agregar-historico-modal';
-import VerDespachoModal from '@/components/despachos/ver-despacho-modal';
-import { estadosProgramacion } from '@/components/equipos/equipo-programacion-fields';
-import VerIngresoModal from '@/components/ingresos/ver-ingreso-modal';
-import VerMantenimientoModal from '@/components/mantenimientos/ver-mantenimiento-modal';
-import VerServicioTerceroModal from '@/components/servicio-terceros/ver-servicio-tercero-modal';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+} from "react";
+import { certificado } from "@/actions/App/Modules/Calibraciones/Http/Controllers/CalibracionController";
+import { historial } from "@/actions/App/Modules/Equipos/Http/Controllers/EquipoController";
+import { informe } from "@/actions/App/Modules/Mantenimientos/Http/Controllers/MantenimientoController";
+import VerCalibracionModal from "@/components/calibraciones/ver-calibracion-modal";
+import CargandoContenido from "@/components/cargando-contenido";
+import AgregarHistoricoModal from "@/components/equipos/agregar-historico-modal";
+import VerDespachoModal from "@/components/despachos/ver-despacho-modal";
+import { estadosProgramacion } from "@/components/equipos/equipo-programacion-fields";
+import VerIngresoModal from "@/components/ingresos/ver-ingreso-modal";
+import VerMantenimientoModal from "@/components/mantenimientos/ver-mantenimiento-modal";
+import VerServicioTerceroModal from "@/components/servicio-terceros/ver-servicio-tercero-modal";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -28,32 +28,32 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { usePermissions } from '@/hooks/use-permissions';
-import { colorEstadoCalibracion } from '@/lib/estados-calibracion';
-import { colorEstadoIngreso, estadosIngreso } from '@/lib/estados-ingreso';
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePermissions } from "@/hooks/use-permissions";
+import { colorEstadoCalibracion } from "@/lib/estados-calibracion";
+import { colorEstadoIngreso, estadosIngreso } from "@/lib/estados-ingreso";
 import {
     colorEstadoMantenimiento,
     estadosMantenimiento,
-} from '@/lib/estados-mantenimiento';
+} from "@/lib/estados-mantenimiento";
 import {
     fechaEnRango,
     type Periodo,
     periodos,
     rangoDelPeriodo,
-} from '@/lib/periodo-historial';
-import type { Equipo, HistorialEquipo } from '@/types';
-import { formatearFecha, mostrarFecha } from '@/lib/fechas';
+} from "@/lib/periodo-historial";
+import type { Equipo, HistorialEquipo } from "@/types";
+import { formatearFecha, mostrarFecha } from "@/lib/fechas";
 
 type Props = {
     equipo: Equipo | null;
@@ -64,11 +64,11 @@ type Props = {
 /** Registro del historial cuya modal "Ver" está abierta. */
 type Detalle = {
     tipo:
-        | 'ingreso'
-        | 'mantenimiento'
-        | 'calibracion'
-        | 'despacho'
-        | 'servicio_tercero';
+        | "ingreso"
+        | "mantenimiento"
+        | "calibracion"
+        | "despacho"
+        | "servicio_tercero";
     id: number;
 };
 
@@ -85,41 +85,41 @@ const HISTORIAL_VACIO: HistorialEquipo = {
 };
 
 /** Colores para distinguir de un vistazo los históricos propios de los de terceros. */
-const BADGE_PROPIO = '!border-transparent !bg-sky-600 !text-white';
-const BADGE_TERCERO = '!border-transparent !bg-violet-600 !text-white';
+const BADGE_PROPIO = "!border-transparent !bg-sky-600 !text-white";
+const BADGE_TERCERO = "!border-transparent !bg-violet-600 !text-white";
 
 const etiquetasEstadoCalibracion: Record<string, string> = {
-    PENDIENTE: 'Pendiente',
-    EN_PROCESO: 'En proceso',
-    FINALIZADO: 'Finalizado',
-    DEVOLVER_MANTENIMIENTO: 'Devolver a mantenimiento',
-    FUERA_DE_SERVICIO: 'Fuera de servicio',
+    PENDIENTE: "Pendiente",
+    EN_PROCESO: "En proceso",
+    FINALIZADO: "Finalizado",
+    DEVOLVER_MANTENIMIENTO: "Devolver a mantenimiento",
+    FUERA_DE_SERVICIO: "Fuera de servicio",
 };
 
 const etiquetasEstadoDespacho: Record<string, string> = {
-    PENDIENTE: 'Pendiente',
-    AUTORIZADO: 'Autorizado',
-    ENTREGADO: 'Entregado',
+    PENDIENTE: "Pendiente",
+    AUTORIZADO: "Autorizado",
+    ENTREGADO: "Entregado",
 };
 
 /** Pendiente en amarillo, autorizado en azul, entregado en verde. */
 const colorEstadoDespacho: Record<string, string> = {
-    PENDIENTE: '!border-transparent !bg-amber-500 !text-white',
-    AUTORIZADO: '!border-transparent !bg-blue-500 !text-white',
-    ENTREGADO: '!border-transparent !bg-emerald-500 !text-white',
+    PENDIENTE: "!border-transparent !bg-amber-500 !text-white",
+    AUTORIZADO: "!border-transparent !bg-blue-500 !text-white",
+    ENTREGADO: "!border-transparent !bg-emerald-500 !text-white",
 };
 
 const etiquetasEstadoServicio: Record<string, string> = {
-    PENDIENTE: 'Pendiente',
-    EN_PROCESO: 'En proceso',
-    FINALIZADO: 'Finalizado',
+    PENDIENTE: "Pendiente",
+    EN_PROCESO: "En proceso",
+    FINALIZADO: "Finalizado",
 };
 
 /** Pendiente en amarillo, en proceso en azul, finalizado en verde. */
 const colorEstadoServicio: Record<string, string> = {
-    PENDIENTE: '!border-transparent !bg-amber-500 !text-white',
-    EN_PROCESO: '!border-transparent !bg-blue-500 !text-white',
-    FINALIZADO: '!border-transparent !bg-emerald-500 !text-white',
+    PENDIENTE: "!border-transparent !bg-amber-500 !text-white",
+    EN_PROCESO: "!border-transparent !bg-blue-500 !text-white",
+    FINALIZADO: "!border-transparent !bg-emerald-500 !text-white",
 };
 
 function etiqueta(
@@ -133,8 +133,8 @@ function Dato({ label, value }: { label: string; value: ReactNode }) {
     return (
         <span>
             <span className="text-muted-foreground">{label}: </span>
-            {value === null || value === undefined || value === ''
-                ? '—'
+            {value === null || value === undefined || value === ""
+                ? "—"
                 : mostrarFecha(value)}
         </span>
     );
@@ -221,12 +221,12 @@ export default function HistorialEquipoModal({
     const [datos, setDatos] = useState<HistorialEquipo | null>(null);
     const [detalle, setDetalle] = useState<Detalle | null>(null);
     const [detalleOpen, setDetalleOpen] = useState(false);
-    const [periodo, setPeriodo] = useState<Periodo>('TODO');
+    const [periodo, setPeriodo] = useState<Periodo>("TODO");
     const [personalizado, setPersonalizado] = useState({
-        desde: '',
-        hasta: '',
+        desde: "",
+        hasta: "",
     });
-    const [pestana, setPestana] = useState('ingresos');
+    const [pestana, setPestana] = useState("ingresos");
     const [agregarOpen, setAgregarOpen] = useState(false);
     const { get } = useHttp<Record<string, never>, HistorialEquipo>();
 
@@ -236,9 +236,9 @@ export default function HistorialEquipoModal({
         }
 
         setDatos(null);
-        setPestana('ingresos');
-        setPeriodo('TODO');
-        setPersonalizado({ desde: '', hasta: '' });
+        setPestana("ingresos");
+        setPeriodo("TODO");
+        setPersonalizado({ desde: "", hasta: "" });
         get(historial.url(equipo.id))
             .then(setDatos)
             .catch(() => setDatos(HISTORIAL_VACIO));
@@ -279,14 +279,14 @@ export default function HistorialEquipoModal({
         };
     }, [datos, periodo, personalizado]);
 
-    const ver = (tipo: Detalle['tipo'], id: number) => {
+    const ver = (tipo: Detalle["tipo"], id: number) => {
         setDetalle({ tipo, id });
         setDetalleOpen(true);
     };
 
     /** El registro del tipo indicado cuya modal "Ver" se pidió, o null. */
     const detalleDe = <T extends { id: number }>(
-        tipo: Detalle['tipo'],
+        tipo: Detalle["tipo"],
         registros: T[] | undefined,
     ): T | null =>
         detalle?.tipo === tipo
@@ -294,45 +294,45 @@ export default function HistorialEquipoModal({
               null)
             : null;
 
-    const abiertoSi = (tipo: Detalle['tipo']) =>
+    const abiertoSi = (tipo: Detalle["tipo"]) =>
         detalleOpen && detalle?.tipo === tipo;
 
     /** Secciones del historial, en el orden de las pestañas (o del desplegable en el celular). */
     const secciones = [
         {
-            value: 'ingresos',
-            etiqueta: 'Ingresos',
+            value: "ingresos",
+            etiqueta: "Ingresos",
             cantidad: filtrados.ingresos.length,
         },
         {
-            value: 'mantenimientos',
-            etiqueta: 'Mantenimientos',
+            value: "mantenimientos",
+            etiqueta: "Mantenimientos",
             cantidad: filtrados.mantenimientos.length,
         },
         {
-            value: 'calibraciones',
-            etiqueta: 'Calibraciones',
+            value: "calibraciones",
+            etiqueta: "Calibraciones",
             cantidad: filtrados.calibraciones.length,
         },
         {
-            value: 'despachos',
-            etiqueta: 'Despachos',
+            value: "despachos",
+            etiqueta: "Despachos",
             cantidad: filtrados.despachos.length,
         },
         {
-            value: 'terceros',
-            etiqueta: 'Terceros',
+            value: "terceros",
+            etiqueta: "Terceros",
             cantidad: filtrados.servicios_terceros.length,
         },
         {
-            value: 'historico',
-            etiqueta: 'Histórico',
+            value: "historico",
+            etiqueta: "Histórico",
             cantidad: filtrados.historicos.length,
         },
     ];
 
     const estadoDelEquipoEnIngreso = (
-        ingreso: HistorialEquipo['ingresos'][number],
+        ingreso: HistorialEquipo["ingresos"][number],
     ) =>
         ingreso.equipo_programaciones.find(
             (programacion) => programacion.equipo.id === equipo?.id,
@@ -394,7 +394,7 @@ export default function HistorialEquipoModal({
                                             </SelectContent>
                                         </Select>
                                     </div>
-                                    {can('equipos.historico-agregar') ? (
+                                    {can("equipos.historico-agregar") ? (
                                         <Button
                                             type="button"
                                             className="ml-auto shrink-0"
@@ -406,7 +406,7 @@ export default function HistorialEquipoModal({
                                         </Button>
                                     ) : null}
                                 </div>
-                                {periodo === 'PERSONALIZADO' ? (
+                                {periodo === "PERSONALIZADO" ? (
                                     <div className="grid grid-cols-2 gap-3 sm:flex">
                                         <div className="grid gap-1.5">
                                             <Label htmlFor="historial-desde">
@@ -509,7 +509,7 @@ export default function HistorialEquipoModal({
                                                 key={ingreso.id}
                                                 titulo={`Ingreso del ${formatearFecha(ingreso.desde)} al ${formatearFecha(ingreso.hasta)}`}
                                                 onVer={() =>
-                                                    ver('ingreso', ingreso.id)
+                                                    ver("ingreso", ingreso.id)
                                                 }
                                                 badge={
                                                     <Badge
@@ -543,7 +543,7 @@ export default function HistorialEquipoModal({
                                                         estadosProgramacion,
                                                         estadoDelEquipoEnIngreso(
                                                             ingreso,
-                                                        ) ?? '',
+                                                        ) ?? "",
                                                     )}
                                                 />
                                             </Tarjeta>
@@ -563,7 +563,7 @@ export default function HistorialEquipoModal({
                                                     titulo={`${mantenimiento.orden_trabajo_codigo} · ${formatearFecha(mantenimiento.fecha_mantenimiento)}`}
                                                     onVer={() =>
                                                         ver(
-                                                            'mantenimiento',
+                                                            "mantenimiento",
                                                             mantenimiento.id,
                                                         )
                                                     }
@@ -584,10 +584,10 @@ export default function HistorialEquipoModal({
                                                     }
                                                     acciones={
                                                         can(
-                                                            'mantenimientos.pdf',
+                                                            "mantenimientos.pdf",
                                                         ) &&
                                                         mantenimiento.estado_mantenimiento ===
-                                                            'FINALIZADO' ? (
+                                                            "FINALIZADO" ? (
                                                             <BotonPdf
                                                                 href={informe.url(
                                                                     mantenimiento.id,
@@ -626,7 +626,7 @@ export default function HistorialEquipoModal({
                                                     titulo={`${calibracion.orden_trabajo_codigo} · ${formatearFecha(calibracion.fecha_calibracion)}`}
                                                     onVer={() =>
                                                         ver(
-                                                            'calibracion',
+                                                            "calibracion",
                                                             calibracion.id,
                                                         )
                                                     }
@@ -648,10 +648,10 @@ export default function HistorialEquipoModal({
                                                     }
                                                     acciones={
                                                         can(
-                                                            'calibraciones.pdf',
+                                                            "calibraciones.pdf",
                                                         ) &&
                                                         calibracion.estado_calibracion ===
-                                                            'FINALIZADO' ? (
+                                                            "FINALIZADO" ? (
                                                             <BotonPdf
                                                                 href={certificado.url(
                                                                     calibracion.id,
@@ -667,8 +667,8 @@ export default function HistorialEquipoModal({
                                                             null
                                                                 ? null
                                                                 : calibracion.resultado_calibracion
-                                                                  ? 'Cumple'
-                                                                  : 'No cumple'
+                                                                  ? "Cumple"
+                                                                  : "No cumple"
                                                         }
                                                     />
                                                     <Dato
@@ -698,7 +698,7 @@ export default function HistorialEquipoModal({
                                                     despacho.orden_trabajo_codigo
                                                 }
                                                 onVer={() =>
-                                                    ver('despacho', despacho.id)
+                                                    ver("despacho", despacho.id)
                                                 }
                                                 badge={
                                                     <Badge
@@ -752,10 +752,14 @@ export default function HistorialEquipoModal({
                                             (servicio) => (
                                                 <Tarjeta
                                                     key={servicio.id}
-                                                    titulo={`${servicio.orden_trabajo_codigo} · ${formatearFecha(servicio.fecha)}`}
+                                                    titulo={
+                                                        servicio.es_patron_inicial
+                                                            ? `Patrón inicial · ${formatearFecha(servicio.fecha_servicio ?? servicio.fecha)}`
+                                                            : `${servicio.orden_trabajo_codigo} · ${formatearFecha(servicio.fecha)}`
+                                                    }
                                                     onVer={() =>
                                                         ver(
-                                                            'servicio_tercero',
+                                                            "servicio_tercero",
                                                             servicio.id,
                                                         )
                                                     }
@@ -789,9 +793,9 @@ export default function HistorialEquipoModal({
                                                         label="Servicio"
                                                         value={
                                                             servicio.tipo_servicio ===
-                                                            'MANTENIMIENTO'
-                                                                ? 'Mantenimiento'
-                                                                : 'Calibración'
+                                                            "MANTENIMIENTO"
+                                                                ? "Mantenimiento"
+                                                                : "Calibración"
                                                         }
                                                     />
                                                     <Dato
@@ -807,9 +811,9 @@ export default function HistorialEquipoModal({
                                                             null
                                                                 ? null
                                                                 : servicio.estado_final_equipo ===
-                                                                    'APROBADO'
-                                                                  ? 'Aprobado'
-                                                                  : 'Fuera de servicio'
+                                                                    "APROBADO"
+                                                                  ? "Aprobado"
+                                                                  : "Fuera de servicio"
                                                         }
                                                     />
                                                 </Tarjeta>
@@ -824,7 +828,7 @@ export default function HistorialEquipoModal({
                                             (historico) => (
                                                 <Tarjeta
                                                     key={historico.id}
-                                                    titulo={`${historico.tipo_servicio === 'MANTENIMIENTO' ? 'Mantenimiento' : 'Calibración'} · ${historico.fecha_servicio}`}
+                                                    titulo={`${historico.tipo_servicio === "MANTENIMIENTO" ? "Mantenimiento" : "Calibración"} · ${historico.fecha_servicio}`}
                                                     badge={
                                                         <Badge
                                                             className={
@@ -834,8 +838,8 @@ export default function HistorialEquipoModal({
                                                             }
                                                         >
                                                             {historico.es_tercero
-                                                                ? 'Tercero'
-                                                                : 'Propio'}
+                                                                ? "Tercero"
+                                                                : "Propio"}
                                                         </Badge>
                                                     }
                                                     acciones={
@@ -853,7 +857,7 @@ export default function HistorialEquipoModal({
                                                                     rel="noreferrer"
                                                                     data-test="historico-adjunto"
                                                                 >
-                                                                    <Paperclip className="h-4 w-4" />{' '}
+                                                                    <Paperclip className="h-4 w-4" />{" "}
                                                                     Adjunto
                                                                 </a>
                                                             </Button>
@@ -872,7 +876,7 @@ export default function HistorialEquipoModal({
                                                             label="Laboratorio"
                                                             value={
                                                                 datos?.laboratorioPropio ??
-                                                                'Laboratorio propio'
+                                                                "Laboratorio propio"
                                                             }
                                                         />
                                                     )}
@@ -902,35 +906,35 @@ export default function HistorialEquipoModal({
             </Dialog>
 
             <VerIngresoModal
-                ingreso={detalleDe('ingreso', datos?.ingresos)}
+                ingreso={detalleDe("ingreso", datos?.ingresos)}
                 novedadesIngreso={datos?.novedadesIngreso ?? []}
-                open={abiertoSi('ingreso')}
+                open={abiertoSi("ingreso")}
                 onOpenChange={setDetalleOpen}
             />
             <VerMantenimientoModal
                 mantenimiento={detalleDe(
-                    'mantenimiento',
+                    "mantenimiento",
                     datos?.mantenimientos,
                 )}
-                open={abiertoSi('mantenimiento')}
+                open={abiertoSi("mantenimiento")}
                 onOpenChange={setDetalleOpen}
             />
             <VerCalibracionModal
-                calibracion={detalleDe('calibracion', datos?.calibraciones)}
-                open={abiertoSi('calibracion')}
+                calibracion={detalleDe("calibracion", datos?.calibraciones)}
+                open={abiertoSi("calibracion")}
                 onOpenChange={setDetalleOpen}
             />
             <VerDespachoModal
-                despacho={detalleDe('despacho', datos?.despachos)}
-                open={abiertoSi('despacho')}
+                despacho={detalleDe("despacho", datos?.despachos)}
+                open={abiertoSi("despacho")}
                 onOpenChange={setDetalleOpen}
             />
             <VerServicioTerceroModal
                 servicio={detalleDe(
-                    'servicio_tercero',
+                    "servicio_tercero",
                     datos?.servicios_terceros,
                 )}
-                open={abiertoSi('servicio_tercero')}
+                open={abiertoSi("servicio_tercero")}
                 onOpenChange={setDetalleOpen}
             />
             {equipo ? (
@@ -956,7 +960,7 @@ export default function HistorialEquipoModal({
                                   }
                                 : actuales,
                         );
-                        setPestana('historico');
+                        setPestana("historico");
                     }}
                 />
             ) : null}

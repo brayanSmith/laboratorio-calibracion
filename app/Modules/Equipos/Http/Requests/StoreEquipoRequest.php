@@ -2,6 +2,7 @@
 
 namespace App\Modules\Equipos\Http\Requests;
 
+use App\Concerns\ValidaPatronInicial;
 use App\Modules\Catalogos\Models\UnidadMedida;
 use App\Modules\Equipos\Models\Equipo;
 use Closure;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class StoreEquipoRequest extends FormRequest
 {
+    use ValidaPatronInicial;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -90,7 +93,20 @@ class StoreEquipoRequest extends FormRequest
                 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,webp',
                 'max:10240',
             ],
+
+            // Certificado inicial del patrón: opcional, solo si el equipo es patrón de referencia.
+            ...$this->reglasPatronInicial($tenantId),
         ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->mensajesPatronInicial();
     }
 
     /**
@@ -118,6 +134,7 @@ class StoreEquipoRequest extends FormRequest
             'programaciones.*.dias_plazo_vencimiento' => 'días de aviso',
             'documentos.*.nombre' => 'nombre del documento',
             'documentos.*.archivo' => 'archivo del documento',
+            ...$this->atributosPatronInicial(),
         ];
     }
 

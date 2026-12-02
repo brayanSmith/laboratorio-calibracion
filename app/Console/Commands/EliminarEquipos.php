@@ -185,6 +185,7 @@ class EliminarEquipos extends Command
         // pierde su archivo si ningún otro equipo lo usa (ver borrarArchivos()).
         $this->borrarConArchivos('documento_equipos', 'equipo_id', $equipoIds, ['archivo']);
         $this->borrarConArchivos('equipo_historicos', 'equipo_id', $equipoIds, ['adjunto']);
+        $this->borrarConArchivos('servicio_terceros', 'equipo_id', $equipoIds, ['pdf_servicio']);
         DB::table('equipo_especificacion_tecnicas')->whereIn('equipo_id', $equipoIds)->delete();
         DB::table('equipo_cambio_estados')->whereIn('equipo_id', $equipoIds)->delete();
         DB::table('equipos')->whereIn('id', $equipoIds)->delete();

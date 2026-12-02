@@ -101,6 +101,7 @@ class DashboardController extends Controller
             ->where('tenant_id', $tenantId)
             ->whereIn('id', $urgentes->keys())
             ->with($this->relacionesListadoEquipos())
+            ->conImpedimentosPatronInicial()
             ->get()
             ->map(function (Equipo $equipo) use ($urgentes): array {
                 $estado = $urgentes[$equipo->id];

@@ -46,16 +46,23 @@ class ServicioTerceroController extends Controller
         return ServicioTercero::query()
             ->where('tenant_id', $tenantId)
             ->when($tipoServicio !== null, fn (Builder $query) => $query->where('tipo_servicio', $tipoServicio))
-            ->when($equipoId !== null, fn (Builder $query) => $query->whereHas(
-                'ordenTrabajo.equipoProgramacion',
-                fn (Builder $programacion) => $programacion->where('equipo_id', $equipoId),
-            ))
+            // El certificado inicial de un patrón (sin orden de trabajo) solo se ve en el historial del equipo.
+            ->when($equipoId === null, fn (Builder $query) => $query->whereNotNull('orden_trabajo_id'))
+            ->when($equipoId !== null, fn (Builder $query) => $query->where(fn (Builder $delEquipo) => $delEquipo
+                ->where('equipo_id', $equipoId)
+                ->orWhereHas(
+                    'ordenTrabajo.equipoProgramacion',
+                    fn (Builder $programacion) => $programacion->where('equipo_id', $equipoId),
+                )))
             ->with([
                 'ordenTrabajo:id,codigo,equipo_programacion_id',
                 'ordenTrabajo.equipoProgramacion:id,equipo_id',
                 'ordenTrabajo.equipoProgramacion.equipo:id,codigo,modelo,numero_serie,tipo_equipo_id,cliente_id,activo',
                 'ordenTrabajo.equipoProgramacion.equipo.tipoEquipo:id,nombre,tipo_mantenimiento',
                 'ordenTrabajo.equipoProgramacion.equipo.cliente:id,nombre',
+                'equipo:id,codigo,modelo,numero_serie,tipo_equipo_id,cliente_id,activo',
+                'equipo.tipoEquipo:id,nombre,tipo_mantenimiento',
+                'equipo.cliente:id,nombre',
                 'empresaTercero:id,nombre',
             ])
             ->latest()
@@ -63,7 +70,8 @@ class ServicioTerceroController extends Controller
             ->map(fn (ServicioTercero $servicio) => [
                 'id' => $servicio->id,
                 // El historial de un equipo inactivo se sigue viendo, pero marcado (tachado).
-                'equipo_activo' => (bool) $servicio->ordenTrabajo?->equipoProgramacion?->equipo?->activo,
+                'equipo_activo' => (bool) $servicio->equipoDelServicio()?->activo,
+                'es_patron_inicial' => $servicio->esPatronInicial(),
                 'tipo_servicio' => $servicio->tipo_servicio,
                 'codigo_compra' => $servicio->codigo_compra,
                 'codigo_despacho' => $servicio->codigo_despacho,
@@ -72,13 +80,13 @@ class ServicioTerceroController extends Controller
                 'fecha' => $servicio->created_at->toDateString(),
                 'fecha_programada' => $servicio->fecha_programada?->toDateString(),
                 'fecha_realizacion' => $servicio->fecha_realizacion?->toDateString(),
-                'orden_trabajo_codigo' => $servicio->ordenTrabajo->codigo,
-                'equipo_codigo' => $servicio->ordenTrabajo->equipoProgramacion->equipo->codigo,
-                'equipo_modelo' => $servicio->ordenTrabajo->equipoProgramacion->equipo->modelo,
-                'equipo_tipo' => $servicio->ordenTrabajo->equipoProgramacion->equipo->tipoEquipo?->nombre,
-                'equipo_clase' => $servicio->ordenTrabajo->equipoProgramacion->equipo->tipoEquipo?->tipo_mantenimiento,
-                'equipo_serie' => $servicio->ordenTrabajo->equipoProgramacion->equipo->numero_serie,
-                'cliente_nombre' => $servicio->ordenTrabajo->equipoProgramacion->equipo->cliente?->nombre,
+                'orden_trabajo_codigo' => $servicio->ordenTrabajo?->codigo,
+                'equipo_codigo' => $servicio->equipoDelServicio()?->codigo,
+                'equipo_modelo' => $servicio->equipoDelServicio()?->modelo,
+                'equipo_tipo' => $servicio->equipoDelServicio()?->tipoEquipo?->nombre,
+                'equipo_clase' => $servicio->equipoDelServicio()?->tipoEquipo?->tipo_mantenimiento,
+                'equipo_serie' => $servicio->equipoDelServicio()?->numero_serie,
+                'cliente_nombre' => $servicio->equipoDelServicio()?->cliente?->nombre,
                 'empresa_tercero_id' => $servicio->empresa_tercero_id,
                 'empresa_tercero_nombre' => $servicio->empresaTercero->nombre,
                 'pdf_url' => $servicio->pdfUrl(),
@@ -154,6 +162,9 @@ class ServicioTerceroController extends Controller
      */
     public function etiqueta(ServicioTercero $servicioTercero, GenerarEtiquetaServicio $generarEtiqueta): HttpResponse
     {
+        // El certificado inicial de un patrón no tiene programación de la que sacar el próximo servicio.
+        abort_if($servicioTercero->esPatronInicial(), 404);
+
         $servicioTercero->load(['ordenTrabajo.equipoProgramacion.equipo.tipoEquipo', 'empresaTercero']);
         $programacion = $servicioTercero->ordenTrabajo->equipoProgramacion;
         $esMantenimiento = $servicioTercero->tipo_servicio === 'MANTENIMIENTO';

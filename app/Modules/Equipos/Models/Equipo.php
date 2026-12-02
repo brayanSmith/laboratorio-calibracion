@@ -14,6 +14,8 @@ use App\Modules\Catalogos\Models\TipoEquipo;
 use App\Modules\Equipos\Mail\EquipoInhabilitado;
 use App\Modules\Ingresos\Models\IngresoEnvio;
 use App\Modules\Mantenimientos\Models\Mantenimiento;
+use App\Modules\ServiciosTerceros\Models\ServicioTercero;
+use Closure;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -23,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -60,6 +63,7 @@ use Throwable;
  * @property-read EquipoEspecificacionTecnica|null $equipoEspecificacionTecnica
  * @property-read Collection<int, EquipoProgramacion> $equipoProgramaciones
  * @property-read Collection<int, EquipoHistorico> $equipoHistoricos
+ * @property-read ServicioTercero|null $patronInicial
  * @property-read Collection<int, EquipoCambioEstado> $cambiosEstado
  */
 #[Fillable([
@@ -300,6 +304,89 @@ class Equipo extends Model
     }
 
     /**
+     * Get the certificado inicial of this equipo as patrón de referencia: un servicio de
+     * tercero de calibración sin orden de trabajo (ver registrarPatronInicial()).
+     *
+     * @return HasOne<ServicioTercero, $this>
+     */
+    public function patronInicial(): HasOne
+    {
+        return $this->hasOne(ServicioTercero::class)->whereNull('orden_trabajo_id');
+    }
+
+    /**
+     * Lo que impide subir el certificado inicial del patrón, como subconsultas de withExists():
+     * que ya tenga uno, o mantenimientos, calibraciones o servicios de terceros (en sus
+     * órdenes de trabajo) o servicios históricos importados.
+     *
+     * @return array<string, Closure|string>
+     */
+    public static function impedimentosPatronInicial(): array
+    {
+        return [
+            'patronInicial as patron_inicial_registrado',
+            'equipoHistoricos as tiene_historicos',
+            'equipoProgramaciones as tiene_servicios' => fn (Builder $programacion) => $programacion
+                ->withTrashed()
+                ->whereHas('ordenesTrabajo', fn (Builder $orden) => $orden
+                    ->whereHas('mantenimientos')
+                    ->orWhereHas('calibraciones')
+                    ->orWhereHas('serviciosTerceros')),
+        ];
+    }
+
+    /**
+     * Scope a query to also bring what decides whether the equipo can get its certificado
+     * inicial de patrón (ver puedeRecibirPatronInicial()), without a query per equipo.
+     *
+     * @param  Builder<Equipo>  $query
+     */
+    public function scopeConImpedimentosPatronInicial(Builder $query): void
+    {
+        $query->withExists(self::impedimentosPatronInicial());
+    }
+
+    /**
+     * Whether the certificado inicial de patrón can be uploaded: solo a un equipo sin
+     * certificado inicial ni servicios registrados todavía.
+     */
+    public function puedeRecibirPatronInicial(): bool
+    {
+        if (! array_key_exists('tiene_servicios', $this->attributes)) {
+            $this->loadExists(self::impedimentosPatronInicial());
+        }
+
+        return ! $this->patron_inicial_registrado && ! $this->tiene_historicos && ! $this->tiene_servicios;
+    }
+
+    /**
+     * Registra el certificado inicial del patrón: un servicio de tercero de calibración ya
+     * finalizado y aprobado, ligado al equipo sin orden de trabajo, con su PDF.
+     *
+     * @param  array{numero_certificado: string, fecha_servicio: string, empresa_tercero_id: int|string, pdf: UploadedFile}  $datos
+     */
+    public function registrarPatronInicial(array $datos): ServicioTercero
+    {
+        $servicio = ServicioTercero::create([
+            'equipo_id' => $this->id,
+            'tipo_servicio' => 'CALIBRACION',
+            'empresa_tercero_id' => $datos['empresa_tercero_id'],
+            'numero_certificado' => $datos['numero_certificado'],
+            'fecha_servicio' => $datos['fecha_servicio'],
+            'fecha_realizacion' => $datos['fecha_servicio'],
+            'estado_servicio' => 'FINALIZADO',
+            'estado_final_equipo' => 'APROBADO',
+            'tenant_id' => $this->tenant_id,
+        ]);
+
+        $servicio->update([
+            'pdf_servicio' => $datos['pdf']->store("servicios-terceros/{$this->tenant_id}/{$servicio->id}", 'public'),
+        ]);
+
+        return $servicio;
+    }
+
+    /**
      * Scope a query to the equipos activos: un equipo inactivo no cuenta en el dashboard ni
      * en nada de lo que está por hacer (agenda, agendar, ingresar, recordatorios).
      *
@@ -313,11 +400,13 @@ class Equipo extends Model
     /**
      * Whether the equipo already has service history: a programación that was ingresada,
      * moved past PENDIENTE or got an orden de trabajo, or an imported servicio histórico.
-     * The programación created with the equipo (still PENDIENTE) is not history.
+     * The programación created with the equipo (still PENDIENTE) is not history, but its
+     * certificado inicial de patrón is.
      */
     public function tieneTraza(): bool
     {
         return $this->equipoHistoricos()->exists()
+            || $this->patronInicial()->exists()
             || $this->equipoProgramaciones()
                 ->withTrashed()
                 ->where(fn (Builder $programacion) => $programacion

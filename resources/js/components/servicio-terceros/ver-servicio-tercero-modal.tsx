@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import VistaPreviaPdf from '@/components/vista-previa-pdf';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from "react";
+import VistaPreviaPdf from "@/components/vista-previa-pdf";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -10,10 +10,10 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import type { ServicioTerceroListado } from '@/types';
-import { mostrarFecha } from '@/lib/fechas';
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import type { ServicioTerceroListado } from "@/types";
+import { mostrarFecha } from "@/lib/fechas";
 
 type Props = {
     servicio: ServicioTerceroListado | null;
@@ -51,8 +51,8 @@ export default function VerServicioTerceroModal({
             <DialogContent
                 className={
                     servicio.pdf_url
-                        ? 'max-h-[90vh] overflow-y-auto sm:max-w-5xl'
-                        : 'sm:max-w-lg'
+                        ? "max-h-[90vh] overflow-y-auto sm:max-w-5xl"
+                        : "sm:max-w-lg"
                 }
                 data-test="ver-servicio-tercero-modal"
             >
@@ -62,20 +62,22 @@ export default function VerServicioTerceroModal({
                         {servicio.equipo_codigo} · {servicio.equipo_modelo}
                         {servicio.cliente_nombre
                             ? ` · ${servicio.cliente_nombre}`
-                            : ''}
+                            : ""}
                     </DialogDescription>
                 </DialogHeader>
 
                 {/* Con documento, los datos a un lado y el PDF al otro para cotejarlos. */}
                 <div
                     className={
-                        servicio.pdf_url ? 'grid gap-6 lg:grid-cols-2' : ''
+                        servicio.pdf_url ? "grid gap-6 lg:grid-cols-2" : ""
                     }
                 >
                     <div className="grid content-start gap-4 sm:grid-cols-2">
                         <Dato etiqueta="Fecha">{servicio.fecha}</Dato>
                         <Dato etiqueta="Orden de trabajo">
-                            {servicio.orden_trabajo_codigo}
+                            {servicio.es_patron_inicial
+                                ? "Sin orden (patrón inicial)"
+                                : servicio.orden_trabajo_codigo}
                         </Dato>
                         <Dato etiqueta="Laboratorio tercero">
                             {servicio.empresa_tercero_nombre}
@@ -85,14 +87,14 @@ export default function VerServicioTerceroModal({
                                 <Badge
                                     className={
                                         servicio.estado_final_equipo ===
-                                        'APROBADO'
-                                            ? '!border-transparent !bg-emerald-500 !text-white'
-                                            : '!border-transparent !bg-red-500 !text-white'
+                                        "APROBADO"
+                                            ? "!border-transparent !bg-emerald-500 !text-white"
+                                            : "!border-transparent !bg-red-500 !text-white"
                                     }
                                 >
-                                    {servicio.estado_final_equipo === 'APROBADO'
-                                        ? 'Aprobado'
-                                        : 'Fuera de servicio'}
+                                    {servicio.estado_final_equipo === "APROBADO"
+                                        ? "Aprobado"
+                                        : "Fuera de servicio"}
                                 </Badge>
                             ) : (
                                 <span className="text-muted-foreground">
@@ -101,21 +103,21 @@ export default function VerServicioTerceroModal({
                             )}
                         </Dato>
                         <Dato etiqueta="Número de certificado">
-                            {servicio.numero_certificado ?? '—'}
+                            {servicio.numero_certificado ?? "—"}
                         </Dato>
                         <Dato etiqueta="Fecha del servicio">
-                            {servicio.fecha_servicio ?? '—'}
+                            {servicio.fecha_servicio ?? "—"}
                         </Dato>
                         <Dato etiqueta="Re-agendar">
-                            {servicio.re_agendar ? 'Sí' : 'No'}
+                            {servicio.re_agendar ? "Sí" : "No"}
                         </Dato>
-                        {servicio.tipo_servicio === 'MANTENIMIENTO' ? (
+                        {servicio.tipo_servicio === "MANTENIMIENTO" ? (
                             <>
                                 <Dato etiqueta="Solped">
-                                    {servicio.codigo_compra ?? '—'}
+                                    {servicio.codigo_compra ?? "—"}
                                 </Dato>
                                 <Dato etiqueta="OB">
-                                    {servicio.codigo_despacho ?? '—'}
+                                    {servicio.codigo_despacho ?? "—"}
                                 </Dato>
                             </>
                         ) : null}

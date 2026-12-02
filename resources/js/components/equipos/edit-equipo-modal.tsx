@@ -1,20 +1,20 @@
-import { Form } from '@inertiajs/react';
-import { Power, PowerOff } from 'lucide-react';
-import { type PropsWithChildren, useState } from 'react';
-import EquipoController from '@/actions/App/Modules/Equipos/Http/Controllers/EquipoController';
-import CambiarEstadoEquipoModal from '@/components/equipos/cambiar-estado-equipo-modal';
-import EquipoAlcanceMedicionAviso from '@/components/equipos/equipo-alcance-medicion-aviso';
-import EquipoDocumentosEditarFields from '@/components/equipos/equipo-documentos-editar-fields';
-import EquipoEspecificacionTecnicaFields from '@/components/equipos/equipo-especificacion-tecnica-fields';
-import EquipoFichaTecnicaFields from '@/components/equipos/equipo-ficha-tecnica-fields';
-import EquipoFormFields from '@/components/equipos/equipo-form-fields';
-import { tiposServicioDelTipoEquipo } from '@/components/equipos/equipo-programacion-fields';
-import EquipoInformacionAdicionalFields from '@/components/equipos/equipo-informacion-adicional-fields';
-import EquipoProgramacionesEditarFields from '@/components/equipos/equipo-programaciones-editar-fields';
-import EquipoUbicacionFields from '@/components/equipos/equipo-ubicacion-fields';
-import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Form } from "@inertiajs/react";
+import { Power, PowerOff } from "lucide-react";
+import { type PropsWithChildren, useState } from "react";
+import EquipoController from "@/actions/App/Modules/Equipos/Http/Controllers/EquipoController";
+import CambiarEstadoEquipoModal from "@/components/equipos/cambiar-estado-equipo-modal";
+import EquipoAlcanceMedicionAviso from "@/components/equipos/equipo-alcance-medicion-aviso";
+import EquipoDocumentosEditarFields from "@/components/equipos/equipo-documentos-editar-fields";
+import EquipoEspecificacionTecnicaFields from "@/components/equipos/equipo-especificacion-tecnica-fields";
+import EquipoFichaTecnicaFields from "@/components/equipos/equipo-ficha-tecnica-fields";
+import EquipoFormFields from "@/components/equipos/equipo-form-fields";
+import { tiposServicioDelTipoEquipo } from "@/components/equipos/equipo-programacion-fields";
+import EquipoInformacionAdicionalFields from "@/components/equipos/equipo-informacion-adicional-fields";
+import EquipoProgramacionesEditarFields from "@/components/equipos/equipo-programaciones-editar-fields";
+import EquipoUbicacionFields from "@/components/equipos/equipo-ubicacion-fields";
+import Heading from "@/components/heading";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -24,16 +24,16 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { usePermissions } from '@/hooks/use-permissions';
+} from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePermissions } from "@/hooks/use-permissions";
 import {
     BADGE_EQUIPO_ACTIVO,
     BADGE_EQUIPO_INACTIVO,
-} from '@/lib/estado-final-equipo';
-import { cn } from '@/lib/utils';
-import type { Equipo, EquipoFormOptions } from '@/types';
+} from "@/lib/estado-final-equipo";
+import { cn } from "@/lib/utils";
+import type { Equipo, EquipoFormOptions } from "@/types";
 
 type Props = PropsWithChildren<{
     equipo: Equipo;
@@ -43,13 +43,13 @@ type Props = PropsWithChildren<{
 export default function EditEquipoModal({ equipo, options, children }: Props) {
     const [open, setOpen] = useState(false);
     const [estadoOpen, setEstadoOpen] = useState(false);
-    const canVerProgramaciones = usePermissions().can('equipos.programaciones');
+    const canVerProgramaciones = usePermissions().can("equipos.programaciones");
     const [tipoEquipoId, setTipoEquipoId] = useState<string | undefined>(
         equipo.tipo_equipo_id.toString(),
     );
     const [modelo, setModelo] = useState(equipo.modelo);
     const [alcanceIndicacion, setAlcanceIndicacion] = useState(
-        equipo.equipo_especificacion_tecnica?.alcance_indicacion ?? '',
+        equipo.equipo_especificacion_tecnica?.alcance_indicacion ?? "",
     );
 
     const tiposSugeridos = tiposServicioDelTipoEquipo(
@@ -66,7 +66,7 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
                 setModelo(equipo.modelo);
                 setAlcanceIndicacion(
                     equipo.equipo_especificacion_tecnica?.alcance_indicacion ??
-                        '',
+                        "",
                 );
             }}
         >
@@ -92,10 +92,10 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
                             <Tabs defaultValue="general">
                                 <TabsList
                                     className={cn(
-                                        'grid w-full',
+                                        "grid w-full",
                                         canVerProgramaciones
-                                            ? 'grid-cols-2'
-                                            : 'grid-cols-1',
+                                            ? "grid-cols-2"
+                                            : "grid-cols-1",
                                     )}
                                 >
                                     <TabsTrigger type="button" value="general">
@@ -162,6 +162,9 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
                                             description="Notas y si es un patrón de referencia"
                                         />
                                         <EquipoInformacionAdicionalFields
+                                            empresasTerceras={
+                                                options.empresasTerceras
+                                            }
                                             equipo={equipo}
                                             errors={errors}
                                         />
@@ -230,8 +233,8 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
                                                     }
                                                 >
                                                     {equipo.activo
-                                                        ? 'Activo'
-                                                        : 'Inactivo'}
+                                                        ? "Activo"
+                                                        : "Inactivo"}
                                                 </Badge>
                                                 {!equipo.activo &&
                                                 equipo.motivo_inactivo ? (
@@ -245,8 +248,8 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
                                             type="button"
                                             variant={
                                                 equipo.activo
-                                                    ? 'outline'
-                                                    : 'default'
+                                                    ? "outline"
+                                                    : "default"
                                             }
                                             size="sm"
                                             onClick={() => setEstadoOpen(true)}
@@ -258,8 +261,8 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
                                                 <Power />
                                             )}
                                             {equipo.activo
-                                                ? 'Inactivar equipo'
-                                                : 'Activar equipo'}
+                                                ? "Inactivar equipo"
+                                                : "Activar equipo"}
                                         </Button>
                                     </div>
                                 </TabsContent>

@@ -1,18 +1,18 @@
-import { Form } from '@inertiajs/react';
-import type { PropsWithChildren } from 'react';
-import { useState } from 'react';
-import EquipoController from '@/actions/App/Modules/Equipos/Http/Controllers/EquipoController';
-import EquipoAlcanceMedicionAviso from '@/components/equipos/equipo-alcance-medicion-aviso';
-import EquipoDocumentosFields from '@/components/equipos/equipo-documentos-fields';
-import EquipoEspecificacionTecnicaFields from '@/components/equipos/equipo-especificacion-tecnica-fields';
-import EquipoFichaTecnicaFields from '@/components/equipos/equipo-ficha-tecnica-fields';
-import EquipoFormFields from '@/components/equipos/equipo-form-fields';
-import { tiposServicioDelTipoEquipo } from '@/components/equipos/equipo-programacion-fields';
-import EquipoInformacionAdicionalFields from '@/components/equipos/equipo-informacion-adicional-fields';
-import EquipoProgramacionesFields from '@/components/equipos/equipo-programaciones-fields';
-import EquipoUbicacionFields from '@/components/equipos/equipo-ubicacion-fields';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
+import { Form } from "@inertiajs/react";
+import type { PropsWithChildren } from "react";
+import { useState } from "react";
+import EquipoController from "@/actions/App/Modules/Equipos/Http/Controllers/EquipoController";
+import EquipoAlcanceMedicionAviso from "@/components/equipos/equipo-alcance-medicion-aviso";
+import EquipoDocumentosFields from "@/components/equipos/equipo-documentos-fields";
+import EquipoEspecificacionTecnicaFields from "@/components/equipos/equipo-especificacion-tecnica-fields";
+import EquipoFichaTecnicaFields from "@/components/equipos/equipo-ficha-tecnica-fields";
+import EquipoFormFields from "@/components/equipos/equipo-form-fields";
+import { tiposServicioDelTipoEquipo } from "@/components/equipos/equipo-programacion-fields";
+import EquipoInformacionAdicionalFields from "@/components/equipos/equipo-informacion-adicional-fields";
+import EquipoProgramacionesFields from "@/components/equipos/equipo-programaciones-fields";
+import EquipoUbicacionFields from "@/components/equipos/equipo-ubicacion-fields";
+import Heading from "@/components/heading";
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogClose,
@@ -22,9 +22,9 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-} from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
-import type { EquipoFormOptions } from '@/types';
+} from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
+import type { EquipoFormOptions } from "@/types";
 
 type Props = PropsWithChildren<{
     options: EquipoFormOptions;
@@ -33,8 +33,8 @@ type Props = PropsWithChildren<{
 export default function CreateEquipoModal({ options, children }: Props) {
     const [open, setOpen] = useState(false);
     const [tipoEquipoId, setTipoEquipoId] = useState<string | undefined>();
-    const [modelo, setModelo] = useState('');
-    const [alcanceIndicacion, setAlcanceIndicacion] = useState('');
+    const [modelo, setModelo] = useState("");
+    const [alcanceIndicacion, setAlcanceIndicacion] = useState("");
 
     const tiposSugeridos = tiposServicioDelTipoEquipo(
         options.tipoEquipos.find((tipo) => tipo.id.toString() === tipoEquipoId)
@@ -47,8 +47,8 @@ export default function CreateEquipoModal({ options, children }: Props) {
             onOpenChange={(value) => {
                 setOpen(value);
                 setTipoEquipoId(undefined);
-                setModelo('');
-                setAlcanceIndicacion('');
+                setModelo("");
+                setAlcanceIndicacion("");
             }}
         >
             <DialogTrigger asChild>{children}</DialogTrigger>
@@ -147,6 +147,7 @@ export default function CreateEquipoModal({ options, children }: Props) {
                                     description="Notas y si es un patrón de referencia"
                                 />
                                 <EquipoInformacionAdicionalFields
+                                    empresasTerceras={options.empresasTerceras}
                                     errors={errors}
                                 />
                             </div>

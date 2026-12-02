@@ -1,11 +1,11 @@
-import type { Calibracion } from './calibraciones';
-import type { Despacho } from './despachos';
-import type { Ingreso, IngresoOption, NovedadIngresoOption } from './ingresos';
-import type { Mantenimiento, ServicioTerceroListado } from './mantenimientos';
+import type { Calibracion } from "./calibraciones";
+import type { Despacho } from "./despachos";
+import type { Ingreso, IngresoOption, NovedadIngresoOption } from "./ingresos";
+import type { Mantenimiento, ServicioTerceroListado } from "./mantenimientos";
 
-export type TipoTecnologia = 'ANALOGICO' | 'DIGITAL';
+export type TipoTecnologia = "ANALOGICO" | "DIGITAL";
 
-export type CriticidadEquipo = 'ALTA' | 'MEDIA' | 'BAJA';
+export type CriticidadEquipo = "ALTA" | "MEDIA" | "BAJA";
 
 export type EquipoOption = {
     id: number;
@@ -19,7 +19,7 @@ export type EquipoAreaOption = EquipoOption & {
 
 export type EquipoTipoEquipoOption = EquipoOption & {
     /** A: requiere mantenimiento y calibración. B: solo mantenimiento. */
-    tipo_mantenimiento: 'A' | 'B';
+    tipo_mantenimiento: "A" | "B";
 };
 
 export type EquipoUnidadMedidaOption = EquipoOption & {
@@ -39,27 +39,19 @@ export type EquipoEspecificacionTecnica = {
     resolucion: string;
 };
 
-export type TipoServicio = 'MANTENIMIENTO' | 'CALIBRACION';
-export type EstadoVencimiento = 'AL_DIA' | 'PROXIMO_A_VENCER' | 'VENCIDO';
-export type IntervaloUnidad = 'DIAS' | 'SEMANAS' | 'MESES';
+export type TipoServicio = "MANTENIMIENTO" | "CALIBRACION";
+export type EstadoVencimiento = "AL_DIA" | "PROXIMO_A_VENCER" | "VENCIDO";
+export type IntervaloUnidad = "DIAS" | "SEMANAS" | "MESES";
 export type EstadoProgramacion =
-    | 'PENDIENTE'
-    | 'AGENDADO'
-    | 'RECIBIDO'
-    | 'CANCELADO'
-    | 'RE_AGENDADO';
-export type TipoMantenimientoProgramacion = 'PREVENTIVO' | 'CORRECTIVO';
+    "PENDIENTE" | "AGENDADO" | "RECIBIDO" | "CANCELADO" | "RE_AGENDADO";
+export type TipoMantenimientoProgramacion = "PREVENTIVO" | "CORRECTIVO";
 
 export type DatosReAgendamiento = {
     fecha_proximo_agendamiento: string;
 };
 
 export type FaseSeguimiento =
-    | 'BAHIA'
-    | 'INGRESO'
-    | 'MANTENIMIENTO'
-    | 'CALIBRACION'
-    | 'DESPACHO';
+    "BAHIA" | "INGRESO" | "MANTENIMIENTO" | "CALIBRACION" | "DESPACHO";
 
 /** Una entrada del historial de una programación (más reciente primero). */
 export type SeguimientoProgramacion = {
@@ -152,14 +144,14 @@ export type EquipoListoParaMantenimientoItem = {
     id: number;
     /** True si esta orden de trabajo nació de una calibración devuelta a mantenimiento. */
     devolucion: boolean;
-    equipo: EquipoProgramacionBusquedaItem['equipo'];
+    equipo: EquipoProgramacionBusquedaItem["equipo"];
 };
 
 /** Orden de trabajo con el mantenimiento finalizado, lista para "Agendar
  * Calibraciones". */
 export type OrdenListaParaCalibracionItem = {
     id: number;
-    equipo: EquipoProgramacionBusquedaItem['equipo'];
+    equipo: EquipoProgramacionBusquedaItem["equipo"];
 };
 
 /** Despacho creado al finalizar una calibración, sin técnico de entrega todavía, para
@@ -167,7 +159,7 @@ export type OrdenListaParaCalibracionItem = {
 export type DespachoListoItem = {
     id: number;
     entrega_autorizada: boolean;
-    equipo: EquipoProgramacionBusquedaItem['equipo'];
+    equipo: EquipoProgramacionBusquedaItem["equipo"];
 };
 
 export type DocumentoEquipoItem = {
@@ -203,10 +195,12 @@ export type Equipo = {
     /** Historial de activaciones e inactivaciones, del más reciente al más antiguo. */
     cambios_estado?: EquipoCambioEstado[];
     patron_referencia: boolean;
+    /** Si aún se le puede subir el certificado inicial de patrón: sin certificado inicial ni servicios registrados. */
+    puede_subir_patron_inicial?: boolean;
     requiere_programacion: boolean;
     cliente_id: number;
     ficha_tecnica: EquipoFichaTecnica | null;
-    tipo_equipo?: EquipoOption & { tipo_mantenimiento?: 'A' | 'B' };
+    tipo_equipo?: EquipoOption & { tipo_mantenimiento?: "A" | "B" };
     fabricante?: EquipoOption;
     area?: EquipoOption;
     bahia?: EquipoOption;
@@ -226,6 +220,8 @@ export type EquipoFormOptions = {
     unidadesMedida: EquipoUnidadMedidaOption[];
     /** Alcances de medición registrados, para saber si un equipo ya tiene el suyo. */
     alcancesMedicion: EquipoAlcanceMedicionClave[];
+    /** Laboratorios terceros, para el certificado inicial de un patrón. */
+    empresasTerceras: EquipoOption[];
 };
 
 /** Lo que identifica un alcance de medición: tipo de equipo, modelo y alcance de indicación. */
@@ -265,7 +261,7 @@ export type HistorialEquipo = {
 /** Servicio anterior al sistema (o de otro sistema), importado desde un CSV. */
 export type EquipoHistorico = {
     id: number;
-    tipo_servicio: 'MANTENIMIENTO' | 'CALIBRACION';
+    tipo_servicio: "MANTENIMIENTO" | "CALIBRACION";
     fecha_servicio: string;
     es_tercero: boolean;
     /** Solo si lo hizo un tercero. */

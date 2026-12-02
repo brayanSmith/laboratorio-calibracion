@@ -2,6 +2,7 @@
 
 namespace App\Modules\Equipos\Http\Requests;
 
+use App\Concerns\ValidaPatronInicial;
 use App\Enums\TenantPermission;
 use App\Modules\Catalogos\Models\UnidadMedida;
 use App\Modules\Equipos\Models\Equipo;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateEquipoRequest extends FormRequest
 {
+    use ValidaPatronInicial;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -96,6 +99,9 @@ class UpdateEquipoRequest extends FormRequest
             ],
             'documentos_eliminar' => ['nullable', 'array'],
             'documentos_eliminar.*' => [Rule::exists('documento_equipos', 'id')->where('equipo_id', $equipo->id)],
+
+            // Certificado inicial del patrón: solo si el equipo aún no tiene servicios registrados.
+            ...$this->reglasPatronInicial($tenantId, $equipo->puedeRecibirPatronInicial()),
         ];
     }
 
@@ -167,6 +173,7 @@ class UpdateEquipoRequest extends FormRequest
             'programaciones.*.dias_plazo_vencimiento' => 'días de aviso',
             'documentos.*.nombre' => 'nombre del documento',
             'documentos.*.archivo' => 'archivo del documento',
+            ...$this->atributosPatronInicial(),
         ];
     }
 
@@ -179,6 +186,7 @@ class UpdateEquipoRequest extends FormRequest
     {
         return [
             'programaciones_eliminar.*.exists' => 'No se puede eliminar una programación cuyo servicio ya se gestionó.',
+            ...$this->mensajesPatronInicial(),
         ];
     }
 }

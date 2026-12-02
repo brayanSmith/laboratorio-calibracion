@@ -99,6 +99,8 @@ class EquipoController extends Controller
                 ]);
             }
 
+            $this->registrarPatronInicial($request, $equipo);
+
             return $equipo;
         });
 
@@ -240,6 +242,8 @@ class EquipoController extends Controller
                     'tenant_id' => $equipo->tenant_id,
                 ]);
             }
+
+            $this->registrarPatronInicial($request, $equipo);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Equipo actualizado.')]);
@@ -286,6 +290,7 @@ class EquipoController extends Controller
             self::dependencia(__('Órdenes de trabajo'), OrdenTrabajo::query()->whereHas('equipoProgramacion', fn (Builder $programacion) => $programacion->where('equipo_id', $registro->id)), fn (Model $orden): string => $orden->codigo),
             self::dependencia(__('Ingresos'), Ingreso::query()->whereHas('equipoProgramacion', fn (Builder $programacion) => $programacion->where('equipo_id', $registro->id)), fn (Model $ingreso): string => $ingreso->codigo),
             self::dependencia(__('Servicios históricos'), $registro->equipoHistoricos(), fn (Model $historico): string => $historico->tipo_servicio.' · '.$historico->fecha_servicio?->format('d/m/Y')),
+            self::dependencia(__('Certificado inicial del patrón'), $registro->patronInicial(), fn (Model $servicio): string => ($servicio->numero_certificado ?? '—').' · '.$servicio->fecha_servicio?->format('d/m/Y')),
         ];
     }
 
@@ -308,6 +313,19 @@ class EquipoController extends Controller
         });
 
         return null;
+    }
+
+    /**
+     * Registra el certificado inicial del patrón si se subió (solo llega validado cuando el
+     * equipo es patrón de referencia; ver ValidaPatronInicial).
+     */
+    private function registrarPatronInicial(FormRequest $request, Equipo $equipo): void
+    {
+        $patronInicial = $request->validated('patron_inicial');
+
+        if (! empty($patronInicial['pdf'])) {
+            $equipo->registrarPatronInicial($patronInicial);
+        }
     }
 
     /**

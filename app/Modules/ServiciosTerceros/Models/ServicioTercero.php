@@ -3,6 +3,7 @@
 namespace App\Modules\ServiciosTerceros\Models;
 
 use App\Models\Tenant;
+use App\Modules\Equipos\Models\Equipo;
 use App\Modules\OrdenesTrabajo\Models\OrdenTrabajo;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
- * @property int $orden_trabajo_id
+ * @property int|null $orden_trabajo_id Nulo solo en el certificado inicial de un patrón (ver esPatronInicial())
+ * @property int|null $equipo_id Solo en el certificado inicial de un patrón; los demás llegan al equipo por su orden de trabajo
  * @property Carbon|null $fecha_programada Día para el que se agendó; lo elige quien agenda
  * @property Carbon|null $fecha_realizacion Día en que realmente se terminó; se fija sola al finalizar
  * @property string $tipo_servicio
@@ -30,11 +32,12 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
- * @property-read OrdenTrabajo $ordenTrabajo
+ * @property-read OrdenTrabajo|null $ordenTrabajo
+ * @property-read Equipo|null $equipo
  * @property-read EmpresaTercero $empresaTercero
  * @property-read Tenant $tenant
  */
-#[Fillable(['orden_trabajo_id', 'fecha_programada', 'fecha_realizacion', 'tipo_servicio', 'empresa_tercero_id', 'pdf_servicio', 'codigo_compra', 'codigo_despacho', 'numero_certificado', 'fecha_servicio', 'estado_servicio', 'estado_final_equipo', 're_agendar', 'tenant_id'])]
+#[Fillable(['orden_trabajo_id', 'equipo_id', 'fecha_programada', 'fecha_realizacion', 'tipo_servicio', 'empresa_tercero_id', 'pdf_servicio', 'codigo_compra', 'codigo_despacho', 'numero_certificado', 'fecha_servicio', 'estado_servicio', 'estado_final_equipo', 're_agendar', 'tenant_id'])]
 class ServicioTercero extends Model
 {
     use SoftDeletes;
@@ -59,6 +62,24 @@ class ServicioTercero extends Model
     public function terminado(): bool
     {
         return $this->estado_servicio === 'FINALIZADO';
+    }
+
+    /**
+     * Si es el certificado inicial de un patrón de referencia: se subió desde el equipo, sin
+     * orden de trabajo, cuando el equipo aún no tenía servicios registrados.
+     */
+    public function esPatronInicial(): bool
+    {
+        return $this->orden_trabajo_id === null;
+    }
+
+    /**
+     * El equipo del servicio: el de su orden de trabajo o, en el certificado inicial de un
+     * patrón, el que tiene ligado directamente.
+     */
+    public function equipoDelServicio(): ?Equipo
+    {
+        return $this->ordenTrabajo?->equipoProgramacion?->equipo ?? $this->equipo;
     }
 
     protected static function booted(): void
@@ -152,6 +173,16 @@ class ServicioTercero extends Model
     public function ordenTrabajo(): BelongsTo
     {
         return $this->belongsTo(OrdenTrabajo::class);
+    }
+
+    /**
+     * Get the equipo of a certificado inicial de patrón (los demás servicios no lo llevan).
+     *
+     * @return BelongsTo<Equipo, $this>
+     */
+    public function equipo(): BelongsTo
+    {
+        return $this->belongsTo(Equipo::class);
     }
 
     /**

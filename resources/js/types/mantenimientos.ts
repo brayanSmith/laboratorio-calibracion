@@ -1,20 +1,17 @@
-import type { VersionDocumento } from './versiones-documento';
+import type { VersionDocumento } from "./versiones-documento";
 
 import type {
     EquipoFichaTecnica,
     TipoMantenimientoProgramacion,
-} from './equipos';
+} from "./equipos";
 
 export type EstadoMantenimiento =
-    | 'PENDIENTE'
-    | 'EN_PROCESO'
-    | 'FALTA_REPUESTOS'
-    | 'FINALIZADO';
+    "PENDIENTE" | "EN_PROCESO" | "FALTA_REPUESTOS" | "FINALIZADO";
 
-export type EstadoEquipoMantenimiento = 'OPERATIVO' | 'FUERA_DE_SERVICIO';
+export type EstadoEquipoMantenimiento = "OPERATIVO" | "FUERA_DE_SERVICIO";
 /** Cómo llegó el equipo al mantenimiento (el "fuera de servicio" es solo para el final). */
-export type EstadoInicialEquipo = 'OPERATIVO' | 'INOPERATIVO';
-export type NivelRiesgo = 'ALTO' | 'MEDIO' | 'BAJO';
+export type EstadoInicialEquipo = "OPERATIVO" | "INOPERATIVO";
+export type NivelRiesgo = "ALTO" | "MEDIO" | "BAJO";
 
 export type MantenimientoOption = {
     id: number;
@@ -133,7 +130,7 @@ export type ServicioTerceroListado = {
     /** El equipo está activo; si no, el registro se muestra tachado (ver CLASE_FILA_EQUIPO_INACTIVO). */
     equipo_activo: boolean;
     id: number;
-    tipo_servicio: 'MANTENIMIENTO' | 'CALIBRACION';
+    tipo_servicio: "MANTENIMIENTO" | "CALIBRACION";
     /** Solo en servicios de mantenimiento; opcional. */
     codigo_compra: string | null;
     codigo_despacho: string | null;
@@ -146,7 +143,9 @@ export type ServicioTerceroListado = {
     fecha_programada: string | null;
     /** Día en que realmente se terminó; nulo mientras no termina. */
     fecha_realizacion: string | null;
-    orden_trabajo_codigo: string;
+    /** Certificado inicial de un patrón, subido desde el equipo: no tiene orden de trabajo. Solo aparece en el historial del equipo. */
+    es_patron_inicial: boolean;
+    orden_trabajo_codigo: string | null;
     equipo_codigo: string;
     equipo_modelo: string;
     equipo_tipo: string | null;
@@ -158,7 +157,7 @@ export type ServicioTerceroListado = {
     empresa_tercero_nombre: string;
     pdf_url: string | null;
     tiempo_servicio_inicio: string | null;
-    estado_servicio: 'PENDIENTE' | 'EN_PROCESO' | 'FINALIZADO';
-    estado_final_equipo: 'APROBADO' | 'FUERA_DE_SERVICIO' | null;
+    estado_servicio: "PENDIENTE" | "EN_PROCESO" | "FINALIZADO";
+    estado_final_equipo: "APROBADO" | "FUERA_DE_SERVICIO" | null;
     re_agendar: boolean;
 };
