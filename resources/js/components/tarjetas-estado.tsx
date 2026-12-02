@@ -39,6 +39,12 @@ const TONOS = {
         boton: 'bg-red-600 text-white hover:bg-red-700',
         anillo: 'ring-red-500',
     },
+    violet: {
+        tarjeta:
+            'border-violet-200 bg-violet-100 text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200',
+        boton: 'bg-violet-600 text-white hover:bg-violet-700',
+        anillo: 'ring-violet-500',
+    },
 } as const;
 
 export type TarjetaEstado = {
@@ -96,7 +102,11 @@ export default function TarjetasEstado({
             data-tour="tarjetas"
             className={cn(
                 'grid auto-rows-min gap-4 md:grid-cols-2',
-                tarjetas.length >= 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-4',
+                tarjetas.length >= 6
+                    ? 'lg:grid-cols-3 2xl:grid-cols-6'
+                    : tarjetas.length >= 5
+                      ? 'xl:grid-cols-5'
+                      : 'xl:grid-cols-4',
             )}
         >
             {tarjetas.map((tarjeta) => {
