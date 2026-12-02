@@ -143,7 +143,10 @@ class SeguimientoIngresoController extends Controller
 
         $nombre = $servicio->tipo_servicio === 'CALIBRACION' ? 'certificado-calibracion' : 'informe-mantenimiento';
 
-        return $disco->response($servicio->pdf_servicio, "{$nombre}-{$servicio->ordenTrabajo->codigo}.pdf", ['Content-Type' => 'application/pdf']);
+        // El certificado inicial de un patrón no tiene orden de trabajo.
+        $referencia = $servicio->ordenTrabajo?->codigo ?? "patron-{$servicio->id}";
+
+        return $disco->response($servicio->pdf_servicio, "{$nombre}-{$referencia}.pdf", ['Content-Type' => 'application/pdf']);
     }
 
     /**
@@ -165,7 +168,10 @@ class SeguimientoIngresoController extends Controller
 
         $nombre = $servicio->tipo_servicio === 'CALIBRACION' ? 'certificado-calibracion' : 'informe-mantenimiento';
 
-        return $disco->response($servicio->pdf_servicio, "{$nombre}-{$servicio->ordenTrabajo->codigo}.pdf", ['Content-Type' => 'application/pdf']);
+        // El certificado inicial de un patrón no tiene orden de trabajo.
+        $referencia = $servicio->ordenTrabajo?->codigo ?? "patron-{$servicio->id}";
+
+        return $disco->response($servicio->pdf_servicio, "{$nombre}-{$referencia}.pdf", ['Content-Type' => 'application/pdf']);
     }
 
     /**

@@ -31,6 +31,12 @@ trait ReglasFormularioCalibracion
                 'nullable',
                 Rule::exists('procedimiento_calibracions', 'id')->where('tenant_id', $tenantId)->whereNull('deleted_at'),
             ],
+            'trazabilidad' => ['nullable', 'array'],
+            'trazabilidad.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('equipos', 'id')->where('tenant_id', $tenantId)->where('patron_referencia', true)->whereNull('deleted_at'),
+            ],
             'temperatura' => [...$obligatorio, 'numeric'],
             'humedad' => [...$obligatorio, 'numeric'],
             'ajustes_requeridos' => ['boolean'],
@@ -56,6 +62,8 @@ trait ReglasFormularioCalibracion
     {
         return [
             'procedimiento_id' => 'procedimiento',
+            'trazabilidad' => 'trazabilidad',
+            'trazabilidad.*' => 'patrón de referencia',
             'temperatura' => 'temperatura',
             'humedad' => 'humedad',
             'novedad_id' => 'novedad',

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\VersionDocumento;
 use App\Modules\Catalogos\Models\Area;
 use App\Modules\Catalogos\Models\Novedad;
+use App\Modules\Equipos\Models\Equipo;
 use App\Modules\OrdenesTrabajo\Models\OrdenTrabajo;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -31,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $temperatura
  * @property string|null $humedad
  * @property int|null $procedimiento_id Se completa cuando se realiza la calibración
+ * @property list<int>|null $trazabilidad IDs de los equipos patrón de referencia usados (ver patronesTrazabilidad())
  * @property bool $ajustes_requeridos
  * @property string $estado_calibracion PENDIENTE por defecto
  * @property bool|null $resultado_calibracion true = Aprobado, false = No aprobado; se define al finalizar
@@ -51,7 +53,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'orden_trabajo_id', 'fecha_programada', 'fecha_realizacion', 'fecha_calibracion', 'lugar_calibracion', 'solicitante_id', 'tecnico_id',
-    'temperatura', 'humedad', 'procedimiento_id', 'ajustes_requeridos', 'estado_calibracion', 'resultado_calibracion',
+    'temperatura', 'humedad', 'procedimiento_id', 'trazabilidad', 'ajustes_requeridos', 'estado_calibracion', 'resultado_calibracion',
     'firmado', 'novedad_id', 'pdf_certificado', 'tenant_id',
 ])]
 class Calibracion extends Model
@@ -207,6 +209,29 @@ class Calibracion extends Model
     }
 
     /**
+     * Los equipos patrón de referencia usados en la calibración, en el orden en que se
+     * eligieron. Los que ya no existan se omiten.
+     *
+     * @return Collection<int, Equipo>
+     */
+    public function patronesTrazabilidad(): Collection
+    {
+        $ids = array_map('intval', $this->trazabilidad ?? []);
+
+        if ($ids === []) {
+            return new Collection;
+        }
+
+        return Equipo::query()
+            ->where('tenant_id', $this->tenant_id)
+            ->whereKey($ids)
+            ->with(['tipoEquipo', 'equipoProgramaciones'])
+            ->get()
+            ->sortBy(fn (Equipo $equipo) => array_search($equipo->id, $ids, true))
+            ->values();
+    }
+
+    /**
      * Resumen de lo que se edita y sale en el certificado (condiciones, método, novedad y
      * los valores medidos), para saber si algo cambió al guardar.
      */
@@ -217,6 +242,7 @@ class Calibracion extends Model
         // El solicitante y el lugar no cuentan: los asigna el servidor al guardar, no el usuario.
         return md5((string) json_encode([
             $actual?->only(['temperatura', 'humedad', 'procedimiento_id', 'novedad_id']),
+            array_values(array_map('intval', $actual?->trazabilidad ?? [])),
             (bool) $actual?->ajustes_requeridos,
             $this->detalleMedicionCalibracion()->orderBy('id')->pluck('valor_instrumento', 'id')->all(),
         ]));
@@ -245,6 +271,7 @@ class Calibracion extends Model
             'fecha_calibracion' => 'date',
             'temperatura' => 'decimal:2',
             'humedad' => 'decimal:2',
+            'trazabilidad' => 'array',
             'ajustes_requeridos' => 'boolean',
             'resultado_calibracion' => 'boolean',
             'firmado' => 'boolean',

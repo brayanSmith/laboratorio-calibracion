@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import CalibracionResultados from '@/components/calibraciones/calibracion-resultados';
 import Combobox from '@/components/combobox';
+import MultiCombobox from '@/components/multi-combobox';
 import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,8 @@ type Props = {
     valoresInstrumento: ValoresInstrumento;
     onValorInstrumentoChange: (detalleId: number, valor: string) => void;
     procedimientos: CalibracionOption[];
+    /** Equipos marcados como patrón de referencia, para la trazabilidad. */
+    patronesReferencia: CalibracionOption[];
     novedadesCalibracion: CalibracionOption[];
     errors: Partial<Record<string, string>>;
 };
@@ -51,11 +54,15 @@ export default function CalibracionFormFields({
     valoresInstrumento,
     onValorInstrumentoChange,
     procedimientos,
+    patronesReferencia,
     novedadesCalibracion,
     errors,
 }: Props) {
     const [procedimientoId, setProcedimientoId] = useState(
         calibracion.procedimiento_id?.toString() ?? '',
+    );
+    const [trazabilidad, setTrazabilidad] = useState(() =>
+        calibracion.trazabilidad.map(String),
     );
     const [novedadId, setNovedadId] = useState(
         calibracion.novedad_id?.toString() ?? '',
@@ -244,6 +251,38 @@ export default function CalibracionFormFields({
                         searchPlaceholder="Buscar procedimiento..."
                     />
                     <InputError message={errors.procedimiento_id} />
+                </div>
+            </div>
+
+            {/* Trazabilidad: los patrones de referencia usados en la calibración */}
+            <div className="space-y-2 rounded-md border p-3 sm:col-span-2">
+                <Label htmlFor="trazabilidad">Trazabilidad</Label>
+                <div className="grid gap-2">
+                    <Label
+                        htmlFor="trazabilidad"
+                        className="text-xs text-muted-foreground"
+                    >
+                        Patrones de referencia (opcional)
+                    </Label>
+                    <MultiCombobox
+                        id="trazabilidad"
+                        name="trazabilidad"
+                        value={trazabilidad}
+                        onValueChange={setTrazabilidad}
+                        options={toComboboxOptions(patronesReferencia)}
+                        placeholder="Selecciona los patrones de referencia"
+                        searchPlaceholder="Buscar patrón..."
+                        emptyMessage="No hay equipos marcados como patrón de referencia."
+                        plural="patrones"
+                    />
+                    <InputError
+                        message={
+                            errors.trazabilidad ??
+                            Object.entries(errors).find(([campo]) =>
+                                campo.startsWith('trazabilidad.'),
+                            )?.[1]
+                        }
+                    />
                 </div>
             </div>
 

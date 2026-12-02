@@ -17,6 +17,7 @@ use App\Modules\Calibraciones\Models\DetalleMedicionCalibracion;
 use App\Modules\Calibraciones\Models\ProcedimientoCalibracion;
 use App\Modules\Catalogos\Models\Novedad;
 use App\Modules\Despachos\Models\Despacho;
+use App\Modules\Equipos\Models\Equipo;
 use App\Modules\Equipos\Models\EquipoProgramacion;
 use App\Modules\OrdenesTrabajo\Http\Controllers\OrdenTrabajoController;
 use App\Modules\OrdenesTrabajo\Models\OrdenTrabajo;
@@ -64,6 +65,17 @@ class CalibracionController extends Controller
             'laboratorioPropio' => Empresa::laboratorioDelTenant($tenantId),
             'procedimientos' => ProcedimientoCalibracion::query()->where('tenant_id', $tenantId)->orderBy('nombre')->get(['id', 'nombre']),
             'novedadesCalibracion' => Novedad::query()->where('tenant_id', $tenantId)->where('categoria', 'CALIBRACION')->orderBy('nombre')->get(['id', 'nombre']),
+            'patronesReferencia' => Equipo::query()
+                ->where('tenant_id', $tenantId)
+                ->where('patron_referencia', true)
+                ->with('tipoEquipo:id,nombre')
+                ->orderBy('codigo')
+                ->get(['id', 'codigo', 'modelo', 'numero_serie', 'tipo_equipo_id', 'activo'])
+                ->map(fn (Equipo $equipo) => [
+                    'id' => $equipo->id,
+                    'nombre' => collect([$equipo->codigo, $equipo->tipoEquipo?->nombre, $equipo->modelo, $equipo->numero_serie])->filter()->implode(' · ')
+                        .($equipo->activo ? '' : ' ('.__('inactivo').')'),
+                ]),
         ]);
     }
 
@@ -129,6 +141,7 @@ class CalibracionController extends Controller
                 'humedad' => $calibracion->humedad,
                 'procedimiento_id' => $calibracion->procedimiento_id,
                 'procedimiento_nombre' => $calibracion->procedimiento?->nombre,
+                'trazabilidad' => array_map('intval', $calibracion->trazabilidad ?? []),
                 'ajustes_requeridos' => $calibracion->ajustes_requeridos,
                 'estado_calibracion' => $calibracion->estado_calibracion,
                 'resultado_calibracion' => $calibracion->resultado_calibracion,
@@ -237,6 +250,8 @@ class CalibracionController extends Controller
         // lugar es el laboratorio propio de la Empresa: se asignan en el servidor, no los envía el cliente.
         $calibracion->update([
             ...$request->safe()->only(['temperatura', 'humedad', 'procedimiento_id', 'ajustes_requeridos', 'novedad_id']),
+            // Sin ningún patrón elegido no llega la clave: la trazabilidad queda vacía.
+            'trazabilidad' => array_values(array_map('intval', $request->validated('trazabilidad') ?? [])) ?: null,
             'solicitante_id' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->area_id ?? $calibracion->solicitante_id,
             'lugar_calibracion' => Empresa::laboratorioDelTenant($calibracion->tenant_id) ?? $calibracion->lugar_calibracion,
         ]);

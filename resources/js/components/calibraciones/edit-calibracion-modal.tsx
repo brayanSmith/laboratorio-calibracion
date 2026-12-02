@@ -30,6 +30,7 @@ export default function EditCalibracionModal({
     calibracion,
     laboratorioPropio,
     procedimientos,
+    patronesReferencia,
     novedadesCalibracion,
     iniciadoEn,
     open,
@@ -47,6 +48,7 @@ export default function EditCalibracionModal({
                     calibracion={calibracion}
                     laboratorioPropio={laboratorioPropio}
                     procedimientos={procedimientos}
+                    patronesReferencia={patronesReferencia}
                     novedadesCalibracion={novedadesCalibracion}
                     iniciadoEn={iniciadoEn}
                     onSuccess={() => onOpenChange(false)}
@@ -66,6 +68,7 @@ function EditCalibracionFormulario({
     calibracion,
     laboratorioPropio,
     procedimientos,
+    patronesReferencia,
     novedadesCalibracion,
     iniciadoEn,
     onSuccess,
@@ -139,6 +142,7 @@ function EditCalibracionFormulario({
                                 }))
                             }
                             procedimientos={procedimientos}
+                            patronesReferencia={patronesReferencia}
                             novedadesCalibracion={novedadesCalibracion}
                             errors={errors}
                         />

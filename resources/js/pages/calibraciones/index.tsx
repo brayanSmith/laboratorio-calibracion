@@ -89,6 +89,7 @@ export default function CalibracionesIndex({
     empresasTerceras,
     laboratorioPropio,
     procedimientos,
+    patronesReferencia,
     novedadesCalibracion,
 }: Props) {
     useRecorrido(RECORRIDO_CALIBRACIONES, { pagina: true });
@@ -524,6 +525,7 @@ export default function CalibracionesIndex({
                 calibracion={editing}
                 laboratorioPropio={laboratorioPropio}
                 procedimientos={procedimientos}
+                patronesReferencia={patronesReferencia}
                 novedadesCalibracion={novedadesCalibracion}
                 iniciadoEn={iniciadoEn}
                 open={editOpen}

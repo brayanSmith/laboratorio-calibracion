@@ -4,6 +4,7 @@ namespace App\Modules\Equipos\Models;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\VersionDocumento;
 use App\Modules\Calibraciones\Models\Calibracion;
 use App\Modules\Catalogos\Models\Area;
 use App\Modules\Catalogos\Models\Bahia;
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Throwable;
 
 /**
@@ -414,6 +416,75 @@ class Equipo extends Model
                     ->orWhere('estado_programacion', '!=', 'PENDIENTE')
                     ->orWhereHas('ordenesTrabajo'))
                 ->exists();
+    }
+
+    /**
+     * El certificado de calibración más reciente del equipo, para citarlo como patrón de
+     * referencia en la trazabilidad de otra calibración: el de su última calibración local
+     * finalizada o el del último servicio de tercero de calibración con documento, el que
+     * tenga la fecha más reciente. Sin ninguno de esos, es su certificado inicial de patrón
+     * (que también es un servicio de tercero). El enlace va firmado y sin vencimiento, para
+     * abrirlo desde el PDF sin iniciar sesión.
+     *
+     * @return array{numero: string, fecha: Carbon, url: string, vencimiento: ?string}|null
+     */
+    public function certificadoCalibracionVigente(): ?array
+    {
+        $deEsteEquipo = fn (Builder $programacion) => $programacion->withTrashed()->where('equipo_id', $this->id);
+
+        $calibracion = Calibracion::query()
+            ->where('tenant_id', $this->tenant_id)
+            ->where('estado_calibracion', 'FINALIZADO')
+            ->whereHas('ordenTrabajo.equipoProgramacion', $deEsteEquipo)
+            ->orderByDesc('fecha_calibracion')
+            ->orderByDesc('id')
+            ->first();
+
+        $tercero = ServicioTercero::query()
+            ->where('tenant_id', $this->tenant_id)
+            ->where('tipo_servicio', 'CALIBRACION')
+            ->where('estado_servicio', 'FINALIZADO')
+            ->whereNotNull('pdf_servicio')
+            ->where(fn (Builder $servicio) => $servicio
+                ->where('equipo_id', $this->id)
+                ->orWhereHas('ordenTrabajo.equipoProgramacion', $deEsteEquipo))
+            ->orderByRaw('COALESCE(fecha_servicio, fecha_realizacion) DESC')
+            ->orderByDesc('id')
+            ->first();
+
+        $fechaTercero = $tercero?->fecha_servicio ?? $tercero?->fecha_realizacion;
+
+        if ($calibracion !== null && ($tercero === null || $fechaTercero === null || $calibracion->fecha_calibracion->gte($fechaTercero))) {
+            $certificado = [
+                'numero' => $calibracion->versiones()->reorder('numero', 'desc')->value('codigo')
+                    ?? VersionDocumento::codigoBase(Calibracion::class, $calibracion->id),
+                'fecha' => $calibracion->fecha_calibracion,
+                'url' => URL::signedRoute('etiqueta.calibracion.certificado', ['calibracion' => $calibracion->id]),
+            ];
+        } elseif ($tercero !== null) {
+            $certificado = [
+                'numero' => $tercero->numero_certificado ?? __('Ver certificado'),
+                'fecha' => $fechaTercero ?? $tercero->created_at,
+                'url' => URL::signedRoute('etiqueta.servicio-tercero.documento', ['servicio' => $tercero->id]),
+            ];
+        } else {
+            return null;
+        }
+
+        // Vence según el intervalo de su programación de calibración más reciente.
+        $programacion = $this->equipoProgramaciones
+            ->filter(fn (EquipoProgramacion $programacion) => str_contains($programacion->tipo_servicio, 'CALIBRACION'))
+            ->sortByDesc('id')
+            ->first();
+
+        return [
+            ...$certificado,
+            'vencimiento' => EquipoProgramacion::calcularFechaProximoServicio(
+                $certificado['fecha']->toDateString(),
+                $programacion?->intervalo_servicio,
+                $programacion?->intervalo_unidad,
+            ),
+        ];
     }
 
     /**

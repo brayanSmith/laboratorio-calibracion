@@ -70,6 +70,8 @@ export type Calibracion = {
     humedad: string | null;
     procedimiento_id: number | null;
     procedimiento_nombre: string | null;
+    /** IDs de los equipos patrón de referencia usados (tabla de trazabilidad del certificado). */
+    trazabilidad: number[];
     ajustes_requeridos: boolean;
     estado_calibracion: EstadoCalibracion;
     /** true = Aprobado, false = No aprobado; se define al finalizar. */
@@ -99,5 +101,7 @@ export type CalibracionOptions = {
     /** Nombre del laboratorio propio (configurado en Empresa): el de las calibraciones locales. */
     laboratorioPropio: string | null;
     procedimientos: CalibracionOption[];
+    /** Equipos marcados como patrón de referencia, para elegir la trazabilidad. */
+    patronesReferencia: CalibracionOption[];
     novedadesCalibracion: CalibracionOption[];
 };

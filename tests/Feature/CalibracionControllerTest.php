@@ -16,6 +16,7 @@ use App\Modules\Catalogos\Models\Bahia;
 use App\Modules\Catalogos\Models\Novedad;
 use App\Modules\Catalogos\Models\UnidadMedida;
 use App\Modules\Despachos\Models\Despacho;
+use App\Modules\Equipos\Models\Equipo;
 use App\Modules\OrdenesTrabajo\Models\OrdenTrabajo;
 use App\Modules\OrdenesTrabajo\Models\TiempoServicio;
 use App\Modules\ServiciosTerceros\Models\EmpresaTercero;
@@ -1069,4 +1070,120 @@ test('la etiqueta de calibracion muestra el certificado vigente, la serie, el te
         ])
         ->and($vista['contacto'])->toBe(['lab@acme.test', '555-1234'])
         ->and($vista['color'])->toBe(GenerarEtiquetaServicio::COLOR_CALIBRACION);
+});
+
+/** Un equipo del tenant marcado como patrón de referencia. */
+function crearPatronReferencia(Tenant $tenant, string $codigo): Equipo
+{
+    $patron = crearEquipo($tenant, $codigo);
+    $patron->update(['patron_referencia' => true]);
+
+    return $patron;
+}
+
+/** Captura los datos con los que se arma el PDF del certificado de calibración. */
+function capturarDatosCertificado(): ArrayObject
+{
+    $datos = new ArrayObject;
+
+    View::creator('pdf.calibracion', function ($view) use ($datos): void {
+        $datos->exchangeArray($view->getData());
+    });
+
+    return $datos;
+}
+
+test('guarda los patrones de referencia elegidos como trazabilidad y los quita si no se envia ninguno', function () {
+    $calibracion = crearCalibracion($this->bahia);
+    $patronA = crearPatronReferencia($this->tenant, 'PAT-A');
+    $patronB = crearPatronReferencia($this->tenant, 'PAT-B');
+
+    $this->actingAs($this->admin)
+        ->put(route('calibraciones.update', $calibracion), ['temperatura' => 20, 'humedad' => 50, 'trazabilidad' => [$patronB->id, $patronA->id]])
+        ->assertSessionHasNoErrors();
+
+    expect($calibracion->refresh()->trazabilidad)->toBe([$patronB->id, $patronA->id]);
+
+    $this->actingAs($this->admin)
+        ->get(route('calibraciones.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('calibraciones.0.trazabilidad', [$patronB->id, $patronA->id])
+            ->has('patronesReferencia', 2));
+
+    $this->actingAs($this->admin)
+        ->put(route('calibraciones.update', $calibracion), ['temperatura' => 20, 'humedad' => 50])
+        ->assertSessionHasNoErrors();
+
+    expect($calibracion->refresh()->trazabilidad)->toBeNull();
+});
+
+test('la trazabilidad solo acepta equipos patron de referencia del tenant', function () {
+    $calibracion = crearCalibracion($this->bahia);
+    $noPatron = crearEquipo($this->tenant, 'NO-PAT');
+    $ajeno = crearPatronReferencia(Tenant::factory()->create(), 'PAT-AJENO');
+
+    $this->actingAs($this->admin)
+        ->put(route('calibraciones.update', $calibracion), ['temperatura' => 20, 'humedad' => 50, 'trazabilidad' => [$noPatron->id, $ajeno->id]])
+        ->assertSessionHasErrors(['trazabilidad.0', 'trazabilidad.1']);
+
+    expect($calibracion->refresh()->trazabilidad)->toBeNull();
+});
+
+test('el certificado lista los patrones con el enlace a su certificado inicial si aun no tienen otro', function () {
+    $patron = crearPatronReferencia($this->tenant, 'PAT-INI');
+    crearProgramacion($patron, ['tipo_servicio' => 'CALIBRACION', 'intervalo_servicio' => 12, 'intervalo_unidad' => 'MESES']);
+    $inicial = $patron->registrarPatronInicial([
+        'pdf' => UploadedFile::fake()->create('certificado.pdf', 100, 'application/pdf'),
+        'numero_certificado' => 'CERT-INICIAL',
+        'fecha_servicio' => '2026-05-10',
+        'empresa_tercero_id' => EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id])->id,
+    ]);
+    $sinCertificado = crearPatronReferencia($this->tenant, 'PAT-SIN');
+    $calibracion = crearCalibracionMedida($this->bahia, ['estado_calibracion' => 'FINALIZADO', 'trazabilidad' => [$patron->id, $sinCertificado->id]]);
+    $datos = capturarDatosCertificado();
+
+    $this->actingAs($this->admin)->get(route('calibraciones.certificado', $calibracion))->assertOk();
+
+    expect($datos['trazabilidad'])->toHaveCount(2)
+        ->and($datos['trazabilidad'][0])->toMatchArray([
+            'descripcion' => $patron->refresh()->codigo_nombre,
+            'serie' => 'SN-PAT-INI',
+            'vencimiento' => '2027-05-10',
+            'certificado' => [
+                'numero' => 'CERT-INICIAL',
+                'url' => URL::signedRoute('etiqueta.servicio-tercero.documento', ['servicio' => $inicial->id]),
+            ],
+        ])
+        ->and($datos['trazabilidad'][1]['certificado'])->toBeNull();
+
+    // El enlace abre el certificado inicial sin iniciar sesión.
+    auth()->logout();
+    $this->get($datos['trazabilidad'][0]['certificado']['url'])->assertOk()->assertHeader('content-type', 'application/pdf');
+});
+
+test('el certificado enlaza la calibracion mas reciente del patron en vez de su certificado inicial', function () {
+    $calibracionDelPatron = crearCalibracionMedida($this->bahia, ['estado_calibracion' => 'FINALIZADO', 'fecha_calibracion' => '2026-08-01']);
+    $patron = $calibracionDelPatron->ordenTrabajo->equipoProgramacion->equipo;
+    $patron->update(['patron_referencia' => true]);
+    VersionDocumento::factory()->for($calibracionDelPatron, 'documentable')->create(['numero' => 0, 'codigo' => 'CC-000099', 'tenant_id' => $this->tenant->id]);
+    ServicioTercero::create([
+        'equipo_id' => $patron->id,
+        'tipo_servicio' => 'CALIBRACION',
+        'empresa_tercero_id' => EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id])->id,
+        'numero_certificado' => 'CERT-INICIAL',
+        'fecha_servicio' => '2026-01-15',
+        'pdf_servicio' => 'servicios-terceros/inicial.pdf',
+        'estado_servicio' => 'FINALIZADO',
+        'estado_final_equipo' => 'APROBADO',
+        'tenant_id' => $this->tenant->id,
+    ]);
+    $calibracion = crearCalibracion($this->bahia, ['estado_calibracion' => 'FINALIZADO', 'trazabilidad' => [$patron->id]], 'EQ-6002');
+    $datos = capturarDatosCertificado();
+
+    $this->actingAs($this->admin)->get(route('calibraciones.certificado', $calibracion))->assertOk();
+
+    expect($datos['trazabilidad'][0]['certificado'])->toBe([
+        'numero' => 'CC-000099',
+        'url' => URL::signedRoute('etiqueta.calibracion.certificado', ['calibracion' => $calibracionDelPatron->id]),
+    ]);
 });

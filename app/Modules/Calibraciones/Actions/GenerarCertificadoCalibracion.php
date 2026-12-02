@@ -5,7 +5,7 @@ namespace App\Modules\Calibraciones\Actions;
 use App\Models\Empresa;
 use App\Models\VersionDocumento;
 use App\Modules\Calibraciones\Models\Calibracion;
-use App\Modules\Equipos\Models\EquipoProgramacion;
+use App\Modules\Equipos\Models\Equipo;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
@@ -66,15 +66,38 @@ class GenerarCertificadoCalibracion
             'firma' => $calibracion->firmado ? $this->comoDataUri($calibracion->tecnico->firma) : null,
             'numeroCertificado' => $codigo,
             'fechaEmision' => now()->timezone(self::ZONA_HORARIA),
-            'fechaVencimiento' => EquipoProgramacion::calcularFechaProximoServicio(
-                $calibracion->fecha_calibracion->toDateString(),
-                $programacion->intervalo_servicio,
-                $programacion->intervalo_unidad,
-            ),
             'resultado' => $this->resultado($calibracion),
             'detalles' => $detalles,
+            'trazabilidad' => $this->trazabilidad($calibracion),
             'grafico' => $svg ? 'data:image/svg+xml;base64,'.base64_encode($svg) : null,
         ])->setPaper('letter')->output();
+    }
+
+    /**
+     * Filas de la tabla de trazabilidad: los patrones de referencia elegidos en la
+     * calibración, cada uno con su certificado de calibración más reciente (o el inicial).
+     *
+     * @return list<array{id: string, descripcion: string, modelo: string, serie: string, vencimiento: ?string, certificado: ?array{numero: string, url: string}}>
+     */
+    private function trazabilidad(Calibracion $calibracion): array
+    {
+        return $calibracion->patronesTrazabilidad()
+            ->map(function (Equipo $patron): array {
+                $certificado = $patron->certificadoCalibracionVigente();
+
+                return [
+                    'id' => data_get($patron->ficha_tecnica, 'numero_activo') ?: $patron->codigo,
+                    'descripcion' => $patron->codigo_nombre,
+                    'modelo' => $patron->modelo,
+                    'serie' => $patron->numero_serie,
+                    'vencimiento' => $certificado['vencimiento'] ?? null,
+                    'certificado' => $certificado === null ? null : [
+                        'numero' => $certificado['numero'],
+                        'url' => $certificado['url'],
+                    ],
+                ];
+            })
+            ->all();
     }
 
     /**

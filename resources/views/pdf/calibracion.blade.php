@@ -55,6 +55,7 @@
         .tabla tr.ultima td { border-bottom: 0; }
         .tabla tr.aprobado td { background: #f0fdf4; }
         .tabla tr.no-aprobado td { background: #fef2f2; }
+        .enlace { color: #2563eb; text-decoration: underline; }
         h3 { font-size: 10.5px; margin: 12px 0 5px; }
         .grafico { text-align: center; margin-top: 12px; }
         .grafico img { width: 100%; }
@@ -139,16 +140,27 @@
     <h3>Trazabilidad:</h3>
     <div class="caja"><table class="tabla">
         <thead>
-            <tr><th class="inicio">ID</th><th>Descripción</th><th>Número de Modelo</th><th>Número de Serie</th><th class="fin">Fecha Vencimiento Calibración</th></tr>
+            <tr><th class="inicio">ID</th><th>Descripción</th><th>Número de Modelo</th><th>Número de Serie</th><th>Fecha Vencimiento Calibración</th><th class="fin">Certificado</th></tr>
         </thead>
         <tbody>
-            <tr class="ultima">
-                <td>{{ data_get($equipo->ficha_tecnica, 'numero_activo') ?: $equipo->codigo }}</td>
-                <td>{{ $equipo->codigo_nombre }}</td>
-                <td>{{ $equipo->modelo }}</td>
-                <td>{{ $equipo->numero_serie }}</td>
-                <td>{{ $fecha($fechaVencimiento) }}</td>
-            </tr>
+            @forelse ($trazabilidad as $patron)
+                <tr class="{{ $loop->even ? 'par' : '' }} {{ $loop->last ? 'ultima' : '' }}">
+                    <td>{{ $patron['id'] }}</td>
+                    <td>{{ $patron['descripcion'] }}</td>
+                    <td>{{ $patron['modelo'] }}</td>
+                    <td>{{ $patron['serie'] }}</td>
+                    <td>{{ $fecha($patron['vencimiento']) }}</td>
+                    <td>
+                        @if ($patron['certificado'])
+                            <a href="{{ $patron['certificado']['url'] }}" class="enlace">{{ $patron['certificado']['numero'] }}</a>
+                        @else
+                            <span class="muted">Sin certificado</span>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr class="ultima"><td colspan="6" class="muted">No se registraron patrones de referencia.</td></tr>
+            @endforelse
         </tbody>
     </table></div>
 
