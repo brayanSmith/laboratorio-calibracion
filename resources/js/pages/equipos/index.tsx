@@ -1,14 +1,5 @@
 import { Head } from '@inertiajs/react';
-import {
-    Boxes,
-    CircleCheck,
-    CircleOff,
-    FileUp,
-    Plus,
-    ShieldCheck,
-    Wrench,
-    Ruler,
-} from 'lucide-react';
+import { Boxes, FileUp, Plus, Power, Ruler, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import CreateEquipoModal from '@/components/equipos/create-equipo-modal';
 import EquiposTabla from '@/components/equipos/equipos-tabla';
@@ -28,16 +19,19 @@ type Props = {
     options: EquipoFormOptions;
 };
 
-/** Tarjeta de equipos: "Ver" deja en la tabla solo los equipos que cumplen su condición. */
+/** Tarjeta de equipos: deja en la tabla solo los equipos que cumplen su condición. */
 type TarjetaEquipos = TarjetaEstado & { cumple: (equipo: Equipo) => boolean };
 
 export default function EquiposIndex({ equipos, options }: Props) {
     useRecorrido(RECORRIDO_EQUIPOS, { pagina: true });
     const { can } = usePermissions();
     const [tarjetaActiva, setTarjetaActiva] = useState<string | null>(null);
-
-    const esTipo = (equipo: Equipo, tipo: 'A' | 'B') =>
-        equipo.tipo_equipo?.tipo_mantenimiento === tipo;
+    // Activos/inactivos y tipo A/B van cada uno en una sola tarjeta, como una lista con la
+    // cantidad de cada opción; las casillas marcadas son las que filtra "Ver".
+    const [estados, setEstados] = useState(['ACTIVOS', 'INACTIVOS']);
+    const [tipos, setTipos] = useState(['A', 'B']);
+    const contar = (cumple: (equipo: Equipo) => boolean) =>
+        equipos.filter(cumple).length;
 
     const definiciones: Omit<TarjetaEquipos, 'valor' | 'filtros'>[] = [
         {
@@ -48,34 +42,62 @@ export default function EquiposIndex({ equipos, options }: Props) {
             cumple: () => true,
         },
         {
-            id: 'equipos-activos',
-            titulo: 'Activos',
-            icono: CircleCheck,
+            id: 'equipos-estado',
+            titulo: 'Estado',
+            icono: Power,
             tono: 'emerald',
-            cumple: (equipo) => equipo.activo,
+            cumple: (equipo) =>
+                estados.includes(equipo.activo ? 'ACTIVOS' : 'INACTIVOS'),
+            lista: {
+                opciones: [
+                    {
+                        valor: 'ACTIVOS',
+                        etiqueta: 'Activos',
+                        tono: 'emerald',
+                        cantidad: contar((equipo) => equipo.activo),
+                    },
+                    {
+                        valor: 'INACTIVOS',
+                        etiqueta: 'Inactivos',
+                        tono: 'red',
+                        cantidad: contar((equipo) => !equipo.activo),
+                    },
+                ],
+                marcadas: estados,
+                onCambiar: setEstados,
+            },
         },
         {
-            id: 'equipos-inactivos',
-            titulo: 'Inactivos',
-            icono: CircleOff,
-            tono: 'red',
-            cumple: (equipo) => !equipo.activo,
-        },
-        {
-            id: 'equipos-tipo-a',
-            titulo: 'Tipo A',
-            detalle: 'Mantenimiento y calibración',
+            id: 'equipos-tipo',
+            titulo: 'Tipo de equipo',
             icono: Ruler,
             tono: 'blue',
-            cumple: (equipo) => esTipo(equipo, 'A'),
-        },
-        {
-            id: 'equipos-tipo-b',
-            titulo: 'Tipo B',
-            detalle: 'Solo mantenimiento',
-            icono: Wrench,
-            tono: 'amber',
-            cumple: (equipo) => esTipo(equipo, 'B'),
+            cumple: (equipo) =>
+                tipos.includes(equipo.tipo_equipo?.tipo_mantenimiento ?? ''),
+            lista: {
+                opciones: [
+                    {
+                        valor: 'A',
+                        etiqueta: 'Tipo A · Mant. y calibración',
+                        tono: 'blue',
+                        cantidad: contar(
+                            (equipo) =>
+                                equipo.tipo_equipo?.tipo_mantenimiento === 'A',
+                        ),
+                    },
+                    {
+                        valor: 'B',
+                        etiqueta: 'Tipo B · Solo mantenimiento',
+                        tono: 'amber',
+                        cantidad: contar(
+                            (equipo) =>
+                                equipo.tipo_equipo?.tipo_mantenimiento === 'B',
+                        ),
+                    },
+                ],
+                marcadas: tipos,
+                onCambiar: setTipos,
+            },
         },
         {
             id: 'equipos-patron-referencia',
@@ -87,12 +109,37 @@ export default function EquiposIndex({ equipos, options }: Props) {
     ];
     const tarjetas: TarjetaEquipos[] = definiciones.map((tarjeta) => ({
         ...tarjeta,
-        valor: equipos.filter(tarjeta.cumple).length,
+        valor: contar(tarjeta.cumple),
         filtros: [],
     }));
 
+    // Las casillas de Estado y Tipo filtran siempre y se combinan entre sí (con todo
+    // marcado no quitan nada); "Ver" de Patrón de referencia se suma encima.
     const activa = tarjetas.find((tarjeta) => tarjeta.id === tarjetaActiva);
-    const equiposVisibles = activa ? equipos.filter(activa.cumple) : equipos;
+    const equiposVisibles = equipos.filter(
+        (equipo) =>
+            tarjetas.every(
+                (tarjeta) => !tarjeta.lista || tarjeta.cumple(equipo),
+            ) &&
+            (!activa || activa.cumple(equipo)),
+    );
+
+    const verTarjeta = (tarjeta: TarjetaEstado) => {
+        if (tarjeta.lista) {
+            return;
+        }
+
+        // "Cantidad de equipos" vuelve a mostrar todo, también las casillas.
+        if (tarjeta.id === 'equipos-todos') {
+            setEstados(['ACTIVOS', 'INACTIVOS']);
+            setTipos(['A', 'B']);
+            setTarjetaActiva(null);
+
+            return;
+        }
+
+        setTarjetaActiva(tarjeta.id);
+    };
 
     return (
         <>
@@ -136,15 +183,11 @@ export default function EquiposIndex({ equipos, options }: Props) {
                 <TarjetasEstado
                     tarjetas={tarjetas}
                     activa={tarjetaActiva}
-                    onVer={(tarjeta) =>
-                        setTarjetaActiva(
-                            tarjeta.id === 'equipos-todos' ? null : tarjeta.id,
-                        )
-                    }
+                    onVer={verTarjeta}
                 />
 
                 <EquiposTabla
-                    key={tarjetaActiva ?? 'equipos-todos'}
+                    key={[tarjetaActiva, ...estados, ...tipos].join('-')}
                     equipos={equiposVisibles}
                     options={options}
                     conEliminarPorLote
