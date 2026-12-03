@@ -219,6 +219,7 @@ export default function TarjetasEstado({
                     <Card
                         key={tarjeta.id}
                         data-test={`tarjeta-${tarjeta.id}`}
+                        data-tour={`tarjeta-${tarjeta.id}`}
                         className={cn(
                             'transition-colors duration-300',
                             tono.tarjeta,

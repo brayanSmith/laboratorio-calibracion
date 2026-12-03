@@ -196,6 +196,27 @@ export const RECORRIDO_EQUIPOS: Recorrido = recorridoLista({
     nuevo: 'un equipo nuevo',
     pasos: [
         {
+            elemento: 'tarjetas',
+            icono: LayoutGrid,
+            titulo: 'Resumen de equipos',
+            descripcion:
+                'Cuántos equipos hay en total, por estado, por tipo y cuántos son patrón de referencia.',
+        },
+        {
+            elemento: 'tarjeta-equipos-estado',
+            icono: ListChecks,
+            titulo: 'Filtra con las casillas',
+            descripcion:
+                'Estado y Tipo de equipo muestran la cantidad de cada opción. Marca o desmarca sus casillas y la lista se filtra al instante; la tarjeta toma el color de lo que elijas.',
+        },
+        {
+            elemento: 'tarjeta-equipos-patron-referencia',
+            icono: ShieldCheck,
+            titulo: 'Patrones de referencia',
+            descripcion:
+                'Con Ver dejas en la lista solo los patrones. Con Ver en Cantidad de equipos vuelves a mostrarlos todos.',
+        },
+        {
             elemento: 'subir-documentacion',
             icono: FileUp,
             titulo: 'Sube documentación',
