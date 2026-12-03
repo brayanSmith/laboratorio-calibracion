@@ -19,6 +19,7 @@ use App\Modules\ServiciosTerceros\Models\EmpresaTercero;
 use App\Modules\ServiciosTerceros\Models\ServicioTercero;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -700,7 +701,7 @@ test('el listado de equipos indica a cuales aun se les puede subir el certificad
     $laboratorio = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
     $sinServicios = crearEquipo($this->tenant, 'EQ-0001');
     $conPatron = crearEquipo($this->tenant, 'EQ-0002');
-    $conPatron->registrarPatronInicial(datosPatronInicial($laboratorio));
+    $inicial = $conPatron->registrarPatronInicial(datosPatronInicial($laboratorio));
 
     $this->actingAs($this->admin)
         ->get(route('equipos.index'))
@@ -708,6 +709,14 @@ test('el listado de equipos indica a cuales aun se les puede subir el certificad
             ->where('equipos', fn ($equipos) => collect($equipos)->pluck('puede_subir_patron_inicial', 'id')->sortKeys()->all() === [
                 $sinServicios->id => true,
                 $conPatron->id => false,
+            ])
+            // Al que ya no puede recibirlo se le ofrece descargar su certificado vigente.
+            ->where('equipos', fn ($equipos) => collect($equipos)->pluck('certificado_vigente', 'id')->sortKeys()->all() === [
+                $sinServicios->id => null,
+                $conPatron->id => [
+                    'numero' => 'CERT-0042',
+                    'url' => URL::signedRoute('etiqueta.servicio-tercero.documento', ['servicio' => $inicial->id]),
+                ],
             ])
             ->has('options.empresasTerceras', 1));
 });

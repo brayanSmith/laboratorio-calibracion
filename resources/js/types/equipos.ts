@@ -197,6 +197,8 @@ export type Equipo = {
     patron_referencia: boolean;
     /** Si aún se le puede subir el certificado inicial de patrón: sin certificado inicial ni servicios registrados. */
     puede_subir_patron_inicial?: boolean;
+    /** Su certificado de calibración más reciente; solo viene si ya no puede recibir el inicial. */
+    certificado_vigente?: { numero: string; url: string } | null;
     requiere_programacion: boolean;
     cliente_id: number;
     ficha_tecnica: EquipoFichaTecnica | null;

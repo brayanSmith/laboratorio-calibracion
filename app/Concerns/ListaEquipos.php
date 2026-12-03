@@ -92,6 +92,11 @@ trait ListaEquipos
             ...Arr::except($equipo->toArray(), ['patron_inicial_registrado', 'tiene_historicos', 'tiene_servicios']),
             'equipo_documentos' => $documentos,
             'puede_subir_patron_inicial' => $puedeSubirPatronInicial,
+            // Solo cuando ya no puede recibir el inicial: el formulario ofrece descargar el
+            // certificado vigente en su lugar.
+            'certificado_vigente' => $puedeSubirPatronInicial
+                ? null
+                : (Arr::only($equipo->certificadoCalibracionVigente() ?? [], ['numero', 'url']) ?: null),
         ];
     }
 
