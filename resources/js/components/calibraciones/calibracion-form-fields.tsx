@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import CalibracionResultados from '@/components/calibraciones/calibracion-resultados';
 import Combobox from '@/components/combobox';
-import MultiCombobox from '@/components/multi-combobox';
+import TrazabilidadCalibracionField from '@/components/calibraciones/trazabilidad-calibracion-field';
 import InputError from '@/components/input-error';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ValoresInstrumento } from '@/lib/calibracion-resultado';
-import type { Calibracion, CalibracionOption } from '@/types';
+import type {
+    Calibracion,
+    CalibracionOption,
+    PatronReferenciaOption,
+} from '@/types';
 import { formatearFecha } from '@/lib/fechas';
 
 type Props = {
@@ -17,7 +21,7 @@ type Props = {
     onValorInstrumentoChange: (detalleId: number, valor: string) => void;
     procedimientos: CalibracionOption[];
     /** Equipos marcados como patrón de referencia, para la trazabilidad. */
-    patronesReferencia: CalibracionOption[];
+    patronesReferencia: PatronReferenciaOption[];
     novedadesCalibracion: CalibracionOption[];
     errors: Partial<Record<string, string>>;
 };
@@ -60,9 +64,6 @@ export default function CalibracionFormFields({
 }: Props) {
     const [procedimientoId, setProcedimientoId] = useState(
         calibracion.procedimiento_id?.toString() ?? '',
-    );
-    const [trazabilidad, setTrazabilidad] = useState(() =>
-        calibracion.trazabilidad.map(String),
     );
     const [novedadId, setNovedadId] = useState(
         calibracion.novedad_id?.toString() ?? '',
@@ -256,34 +257,17 @@ export default function CalibracionFormFields({
 
             {/* Trazabilidad: los patrones de referencia usados en la calibración */}
             <div className="space-y-2 rounded-md border p-3 sm:col-span-2">
-                <Label htmlFor="trazabilidad">Trazabilidad</Label>
-                <div className="grid gap-2">
-                    <Label
-                        htmlFor="trazabilidad"
-                        className="text-xs text-muted-foreground"
-                    >
-                        Patrones de referencia (opcional)
-                    </Label>
-                    <MultiCombobox
-                        id="trazabilidad"
-                        name="trazabilidad"
-                        value={trazabilidad}
-                        onValueChange={setTrazabilidad}
-                        options={toComboboxOptions(patronesReferencia)}
-                        placeholder="Selecciona los patrones de referencia"
-                        searchPlaceholder="Buscar patrón..."
-                        emptyMessage="No hay equipos marcados como patrón de referencia."
-                        plural="patrones"
-                    />
-                    <InputError
-                        message={
-                            errors.trazabilidad ??
-                            Object.entries(errors).find(([campo]) =>
-                                campo.startsWith('trazabilidad.'),
-                            )?.[1]
-                        }
-                    />
-                </div>
+                <Label htmlFor="trazabilidad_patron">Trazabilidad</Label>
+                <TrazabilidadCalibracionField
+                    seleccionInicial={calibracion.trazabilidad}
+                    patronesReferencia={patronesReferencia}
+                    error={
+                        errors.trazabilidad ??
+                        Object.entries(errors).find(([campo]) =>
+                            campo.startsWith('trazabilidad.'),
+                        )?.[1]
+                    }
+                />
             </div>
 
             {/* Resultados de la calibración */}

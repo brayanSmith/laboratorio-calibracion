@@ -1,4 +1,10 @@
-import { CheckCircle2, Printer, QrCode, XCircle } from 'lucide-react';
+import {
+    CheckCircle2,
+    ExternalLink,
+    Printer,
+    QrCode,
+    XCircle,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
     certificado,
@@ -144,6 +150,98 @@ export default function VerCalibracionModal({
                     <Dato etiqueta="Novedad">
                         {calibracion.novedad_nombre ?? 'Sin novedad'}
                     </Dato>
+                </div>
+
+                <div
+                    className="space-y-2"
+                    data-test="ver-calibracion-trazabilidad"
+                >
+                    <Label>Trazabilidad</Label>
+
+                    {calibracion.patrones_trazabilidad.length > 0 ? (
+                        <div className="overflow-x-auto rounded-lg border">
+                            <table className="w-full text-xs">
+                                <thead className="bg-muted/50 text-left text-muted-foreground">
+                                    <tr>
+                                        <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="ID" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="Descripción" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="Modelo" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="N° de serie" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="Vence calibración" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="Certificado" />
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {calibracion.patrones_trazabilidad.map(
+                                        (patron) => (
+                                            <tr key={patron.id}>
+                                                <td className="px-3 py-2 font-medium">
+                                                    {patron.codigo}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {patron.descripcion}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {patron.modelo}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {patron.numero_serie}
+                                                </td>
+                                                <td className="px-3 py-2 whitespace-nowrap">
+                                                    {mostrarFecha(
+                                                        patron.certificado
+                                                            ?.vencimiento ??
+                                                            '—',
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {patron.certificado ? (
+                                                        <a
+                                                            href={
+                                                                patron
+                                                                    .certificado
+                                                                    .url
+                                                            }
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="inline-flex items-center gap-1 whitespace-nowrap text-blue-600 underline-offset-2 hover:underline dark:text-blue-400"
+                                                        >
+                                                            {
+                                                                patron
+                                                                    .certificado
+                                                                    .numero
+                                                            }
+                                                            <ExternalLink className="h-3 w-3" />
+                                                        </a>
+                                                    ) : (
+                                                        <span className="text-amber-600 dark:text-amber-400">
+                                                            Sin certificado
+                                                        </span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ),
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            No se registraron patrones de referencia.
+                        </p>
+                    )}
                 </div>
 
                 <div className="space-y-2">

@@ -1108,6 +1108,9 @@ test('guarda los patrones de referencia elegidos como trazabilidad y los quita s
         ->get(route('calibraciones.index'))
         ->assertInertia(fn ($page) => $page
             ->where('calibraciones.0.trazabilidad', [$patronB->id, $patronA->id])
+            ->where('calibraciones.0.patrones_trazabilidad.0.id', $patronB->id)
+            ->where('calibraciones.0.patrones_trazabilidad.1.codigo', 'PAT-A')
+            ->where('calibraciones.0.patrones_trazabilidad.1.certificado', null)
             ->has('patronesReferencia', 2));
 
     $this->actingAs($this->admin)
@@ -1186,4 +1189,34 @@ test('el certificado enlaza la calibracion mas reciente del patron en vez de su 
         'numero' => 'CC-000099',
         'url' => URL::signedRoute('etiqueta.calibracion.certificado', ['calibracion' => $calibracionDelPatron->id]),
     ]);
+});
+
+test('los patrones de referencia para la trazabilidad traen sus datos y su certificado vigente', function () {
+    $patron = crearPatronReferencia($this->tenant, 'PAT-DAT');
+    crearProgramacion($patron, ['tipo_servicio' => 'CALIBRACION', 'intervalo_servicio' => 6, 'intervalo_unidad' => 'MESES']);
+    $inicial = $patron->registrarPatronInicial([
+        'pdf' => UploadedFile::fake()->create('certificado.pdf', 100, 'application/pdf'),
+        'numero_certificado' => 'CERT-DAT',
+        'fecha_servicio' => '2026-03-01',
+        'empresa_tercero_id' => EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id])->id,
+    ]);
+    $sinCertificado = crearPatronReferencia($this->tenant, 'PAT-SIN');
+
+    $this->actingAs($this->admin)
+        ->get(route('calibraciones.index'))
+        ->assertInertia(fn ($page) => $page
+            ->has('patronesReferencia', 2)
+            ->where('patronesReferencia.0', fn ($opcion) => collect($opcion)->only(['id', 'codigo', 'modelo', 'numero_serie', 'certificado'])->all() === [
+                'id' => $patron->id,
+                'codigo' => 'PAT-DAT',
+                'modelo' => 'Modelo X',
+                'numero_serie' => 'SN-PAT-DAT',
+                'certificado' => [
+                    'numero' => 'CERT-DAT',
+                    'url' => URL::signedRoute('etiqueta.servicio-tercero.documento', ['servicio' => $inicial->id]),
+                    'vencimiento' => '2026-09-01',
+                ],
+            ])
+            ->where('patronesReferencia.1.id', $sinCertificado->id)
+            ->where('patronesReferencia.1.certificado', null));
 });

@@ -53,8 +53,6 @@
         .tabla td { padding: 4px 8px; text-align: center; border-bottom: 1px solid #f0f0f0; }
         .tabla tr.par td { background: #fafafa; }
         .tabla tr.ultima td { border-bottom: 0; }
-        .tabla tr.aprobado td { background: #f0fdf4; }
-        .tabla tr.no-aprobado td { background: #fef2f2; }
         .enlace { color: #2563eb; text-decoration: underline; }
         h3 { font-size: 10.5px; margin: 12px 0 5px; }
         .grafico { text-align: center; margin-top: 12px; }
@@ -173,13 +171,9 @@
             @forelse ($detalles as $detalle)
                 @php
                     $aprobado = $detalle->resultado_calibracion === 'APROBADO';
-                    $tono = match ($detalle->resultado_calibracion) {
-                        'APROBADO' => 'aprobado',
-                        null, '' => $loop->even ? 'par' : '',
-                        default => 'no-aprobado',
-                    };
                 @endphp
-                <tr class="{{ $tono }} {{ $loop->last ? 'ultima' : '' }}">
+                {{-- Filas en blanco: el resultado ya lo marca el ícono de cada fila. --}}
+                <tr class="{{ $loop->last ? 'ultima' : '' }}">
                     <td>{{ $numero($detalle->valor_referencia) }}</td>
                     <td>{{ $detalle->unidadMedida->simbolo }}</td>
                     <td>{{ $numero($detalle->valor_instrumento) }}</td>

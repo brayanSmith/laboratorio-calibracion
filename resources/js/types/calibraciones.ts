@@ -14,6 +14,23 @@ export type CalibracionOption = {
     nombre: string;
 };
 
+/** Equipo patrón de referencia que se puede agregar a la trazabilidad de una calibración. */
+export type PatronReferenciaOption = CalibracionOption & {
+    /** N° de activo, o el código si no tiene: el ID que sale en el certificado. */
+    codigo: string;
+    descripcion: string;
+    modelo: string;
+    numero_serie: string;
+    activo: boolean;
+    /** Su certificado de calibración más reciente (o el inicial); null si no tiene. */
+    certificado: {
+        numero: string;
+        url: string;
+        /** Fecha (Y-m-d) en que vence, según su programación de calibración. */
+        vencimiento: string | null;
+    } | null;
+};
+
 /** Área del equipo, que se usa como solicitante de la calibración. */
 export type CalibracionAreaEquipo = {
     /** "CRC - Centro de Reparación de Componentes". */
@@ -72,6 +89,8 @@ export type Calibracion = {
     procedimiento_nombre: string | null;
     /** IDs de los equipos patrón de referencia usados (tabla de trazabilidad del certificado). */
     trazabilidad: number[];
+    /** Los patrones de la trazabilidad con sus datos y su certificado vigente, para el detalle. */
+    patrones_trazabilidad: PatronReferenciaOption[];
     ajustes_requeridos: boolean;
     estado_calibracion: EstadoCalibracion;
     /** true = Aprobado, false = No aprobado; se define al finalizar. */
@@ -102,6 +121,6 @@ export type CalibracionOptions = {
     laboratorioPropio: string | null;
     procedimientos: CalibracionOption[];
     /** Equipos marcados como patrón de referencia, para elegir la trazabilidad. */
-    patronesReferencia: CalibracionOption[];
+    patronesReferencia: PatronReferenciaOption[];
     novedadesCalibracion: CalibracionOption[];
 };

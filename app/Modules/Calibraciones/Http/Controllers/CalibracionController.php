@@ -68,15 +68,41 @@ class CalibracionController extends Controller
             'patronesReferencia' => Equipo::query()
                 ->where('tenant_id', $tenantId)
                 ->where('patron_referencia', true)
-                ->with('tipoEquipo:id,nombre')
+                ->with(['tipoEquipo:id,nombre', 'equipoProgramaciones'])
                 ->orderBy('codigo')
-                ->get(['id', 'codigo', 'modelo', 'numero_serie', 'tipo_equipo_id', 'activo'])
-                ->map(fn (Equipo $equipo) => [
-                    'id' => $equipo->id,
-                    'nombre' => collect([$equipo->codigo, $equipo->tipoEquipo?->nombre, $equipo->modelo, $equipo->numero_serie])->filter()->implode(' · ')
-                        .($equipo->activo ? '' : ' ('.__('inactivo').')'),
-                ]),
+                ->get()
+                // Con sus datos y su certificado vigente, para que la tabla de trazabilidad
+                // muestre lo mismo que saldrá en el certificado y se elija el patrón correcto.
+                ->map(fn (Equipo $equipo) => self::datosPatron($equipo)),
         ]);
+    }
+
+    /**
+     * Un patrón de referencia como fila de la tabla de trazabilidad: sus datos y su
+     * certificado vigente (ver Equipo::certificadoCalibracionVigente()), lo mismo que
+     * muestra el certificado de calibración. Requiere tipoEquipo y equipoProgramaciones.
+     *
+     * @return array{id: int, nombre: string, codigo: string, descripcion: string, modelo: string, numero_serie: string, activo: bool, certificado: ?array{numero: string, url: string, vencimiento: ?string}}
+     */
+    private static function datosPatron(Equipo $equipo): array
+    {
+        $certificado = $equipo->certificadoCalibracionVigente();
+
+        return [
+            'id' => $equipo->id,
+            'nombre' => collect([$equipo->codigo, $equipo->tipoEquipo?->nombre, $equipo->modelo, $equipo->numero_serie])->filter()->implode(' · ')
+                .($equipo->activo ? '' : ' ('.__('inactivo').')'),
+            'codigo' => data_get($equipo->ficha_tecnica, 'numero_activo') ?: $equipo->codigo,
+            'descripcion' => $equipo->codigo_nombre,
+            'modelo' => $equipo->modelo,
+            'numero_serie' => $equipo->numero_serie,
+            'activo' => $equipo->activo,
+            'certificado' => $certificado === null ? null : [
+                'numero' => $certificado['numero'],
+                'url' => $certificado['url'],
+                'vencimiento' => $certificado['vencimiento'],
+            ],
+        ];
     }
 
     /**
@@ -99,7 +125,7 @@ class CalibracionController extends Controller
             ->get(['orden_trabajo_id', 'inicio'])
             ->keyBy('orden_trabajo_id');
 
-        return Calibracion::query()
+        $calibraciones = Calibracion::query()
             ->where('tenant_id', $tenantId)
             ->when($equipoId !== null, fn (Builder $query) => $query->whereHas(
                 'ordenTrabajo.equipoProgramacion',
@@ -122,7 +148,19 @@ class CalibracionController extends Controller
                 'versiones.user:id,name',
             ])
             ->orderByDesc('id')
+            ->get();
+
+        // Los patrones de la trazabilidad, cada uno con su certificado vigente una sola vez
+        // aunque aparezca en varias calibraciones.
+        $idsPatrones = $calibraciones->flatMap(fn (Calibracion $calibracion) => $calibracion->trazabilidad ?? [])->map(fn ($id) => (int) $id)->unique()->values();
+        $patrones = $idsPatrones->isEmpty() ? collect() : Equipo::query()
+            ->where('tenant_id', $tenantId)
+            ->whereKey($idsPatrones)
+            ->with(['tipoEquipo:id,nombre', 'equipoProgramaciones'])
             ->get()
+            ->mapWithKeys(fn (Equipo $equipo) => [$equipo->id => self::datosPatron($equipo)]);
+
+        return $calibraciones
             ->map(fn (Calibracion $calibracion) => [
                 'id' => $calibracion->id,
                 // El historial de un equipo inactivo se sigue viendo, pero marcado (tachado).
@@ -142,6 +180,11 @@ class CalibracionController extends Controller
                 'procedimiento_id' => $calibracion->procedimiento_id,
                 'procedimiento_nombre' => $calibracion->procedimiento?->nombre,
                 'trazabilidad' => array_map('intval', $calibracion->trazabilidad ?? []),
+                // Para verla en el detalle: los patrones con sus datos y su certificado vigente.
+                'patrones_trazabilidad' => collect($calibracion->trazabilidad ?? [])
+                    ->map(fn ($id) => $patrones->get((int) $id))
+                    ->filter()
+                    ->values(),
                 'ajustes_requeridos' => $calibracion->ajustes_requeridos,
                 'estado_calibracion' => $calibracion->estado_calibracion,
                 'resultado_calibracion' => $calibracion->resultado_calibracion,
