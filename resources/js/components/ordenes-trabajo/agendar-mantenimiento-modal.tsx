@@ -5,6 +5,7 @@ import {
     store,
 } from '@/actions/App/Modules/OrdenesTrabajo/Http/Controllers/OrdenTrabajoController';
 import Combobox from '@/components/combobox';
+import EquipoAgendarResumen from '@/components/ordenes-trabajo/equipo-agendar-resumen';
 import FechaProgramadaField from '@/components/ordenes-trabajo/fecha-programada-field';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -39,8 +40,8 @@ function toComboboxOptions(options: IngresoOption[]) {
 
 /**
  * Revisa los equipos ya recibidos (ingresados) que aún no tienen una orden de trabajo,
- * y permite marcar cuáles quedan listos para mantenimiento y si ese mantenimiento se
- * asigna a un tercero. Solo se crea una orden de trabajo por cada equipo marcado como
+ * y permite marcar cuáles quedan listos para mantenimiento y si ese mantenimiento (y,
+ * con él, la calibración) se asigna a un tercero. Solo se crea una orden de trabajo por cada equipo marcado como
  * listo; el resto queda igual para revisarlo después, la próxima vez que se abra esta
  * modal.
  */
@@ -148,39 +149,35 @@ function EquipoListoItem({
     const [listoParaMantenimiento, setListoParaMantenimiento] = useState(false);
     const [mantenimientoAsignadoTercero, setMantenimientoAsignadoTercero] =
         useState(false);
+    const [calibracionAsignadaTercero, setCalibracionAsignadaTercero] =
+        useState(false);
     const [tecnicoId, setTecnicoId] = useState('');
     const [empresaTerceroId, setEmpresaTerceroId] = useState('');
     // Solped y OB del servicio de tercero: los conoce quien agenda, así que se piden aquí.
     const [codigoCompra, setCodigoCompra] = useState('');
     const [codigoDespacho, setCodigoDespacho] = useState('');
     const [fechaProgramada, setFechaProgramada] = useState(hoyLocal);
-    const canTerceros = usePermissions().can('mantenimientos.terceros');
+    const { can } = usePermissions();
+    const canTerceros = can('mantenimientos.terceros');
+    // La calibración de tercero solo se asigna aquí junto con el mantenimiento de tercero:
+    // al finalizar este, el equipo pasa a calibración con el mismo laboratorio.
+    const canCalibracionTercero =
+        can('calibraciones.terceros') && item.requiere_calibracion;
 
     const prefijo = `equipos_listos.${item.id}`;
 
     return (
         <li className="space-y-2 px-3 py-2" data-test="equipo-listo-item">
-            <div>
-                <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">
-                        {item.equipo.codigo} · {item.equipo.tipo_equipo.nombre}{' '}
-                        · {item.equipo.modelo}
-                    </span>
-                    {item.devolucion ? (
-                        <Badge
-                            className="!border-transparent !bg-amber-500 !text-white"
-                            data-test="equipo-devolucion-badge"
-                        >
-                            Por devolución
-                        </Badge>
-                    ) : null}
-                </div>
-                {item.equipo.cliente ? (
-                    <p className="text-xs text-muted-foreground">
-                        {item.equipo.cliente.nombre}
-                    </p>
+            <EquipoAgendarResumen equipo={item.equipo}>
+                {item.devolucion ? (
+                    <Badge
+                        className="!border-transparent !bg-amber-500 !text-white"
+                        data-test="equipo-devolucion-badge"
+                    >
+                        Por devolución
+                    </Badge>
                 ) : null}
-            </div>
+            </EquipoAgendarResumen>
 
             <div className="flex items-center gap-2">
                 <Checkbox
@@ -193,6 +190,7 @@ function EquipoListoItem({
 
                         if (!marcado) {
                             setMantenimientoAsignadoTercero(false);
+                            setCalibracionAsignadaTercero(false);
                         }
                     }}
                     data-test="listo-para-mantenimiento-checkbox"
@@ -211,9 +209,15 @@ function EquipoListoItem({
                         id={`mantenimiento-asignado-tercero-${item.id}`}
                         checked={mantenimientoAsignadoTercero}
                         disabled={!listoParaMantenimiento}
-                        onCheckedChange={(checked) =>
-                            setMantenimientoAsignadoTercero(checked === true)
-                        }
+                        onCheckedChange={(checked) => {
+                            const marcado = checked === true;
+
+                            setMantenimientoAsignadoTercero(marcado);
+
+                            if (!marcado) {
+                                setCalibracionAsignadaTercero(false);
+                            }
+                        }}
                         data-test="mantenimiento-asignado-tercero-checkbox"
                     />
                     <Label
@@ -224,6 +228,30 @@ function EquipoListoItem({
                     </Label>
                 </div>
             ) : null}
+
+            {canTerceros && canCalibracionTercero ? (
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        id={`calibracion-asignada-tercero-${item.id}`}
+                        checked={calibracionAsignadaTercero}
+                        disabled={!mantenimientoAsignadoTercero}
+                        onCheckedChange={(checked) =>
+                            setCalibracionAsignadaTercero(checked === true)
+                        }
+                        data-test="calibracion-asignada-tercero-checkbox"
+                    />
+                    <Label
+                        htmlFor={`calibracion-asignada-tercero-${item.id}`}
+                        className="text-sm font-normal"
+                    >
+                        Calibración asignada a tercero
+                    </Label>
+                </div>
+            ) : null}
+
+            <InputError
+                message={errors[`${prefijo}.calibracion_asignado_tercero`]}
+            />
 
             <InputError message={errors[`${prefijo}.id`]} />
 
@@ -348,6 +376,11 @@ function EquipoListoItem({
                         type="hidden"
                         name={`equipos_listos[${item.id}][mantenimiento_asignado_tercero]`}
                         value={mantenimientoAsignadoTercero ? '1' : '0'}
+                    />
+                    <input
+                        type="hidden"
+                        name={`equipos_listos[${item.id}][calibracion_asignado_tercero]`}
+                        value={calibracionAsignadaTercero ? '1' : '0'}
                     />
                     {mantenimientoAsignadoTercero ? (
                         <>

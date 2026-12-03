@@ -6,6 +6,7 @@ import {
 } from '@/actions/App/Modules/OrdenesTrabajo/Http/Controllers/OrdenTrabajoController';
 import Combobox from '@/components/combobox';
 import InputError from '@/components/input-error';
+import EquipoAgendarResumen from '@/components/ordenes-trabajo/equipo-agendar-resumen';
 import CargandoContenido from '@/components/cargando-contenido';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -157,17 +158,7 @@ function DespachoListoItemRow({
 
     return (
         <li className="space-y-2 px-3 py-2" data-test="despacho-listo-item">
-            <div>
-                <span className="text-sm font-medium">
-                    {item.equipo.codigo} · {item.equipo.tipo_equipo.nombre} ·{' '}
-                    {item.equipo.modelo}
-                </span>
-                {item.equipo.cliente ? (
-                    <p className="text-xs text-muted-foreground">
-                        {item.equipo.cliente.nombre}
-                    </p>
-                ) : null}
-            </div>
+            <EquipoAgendarResumen equipo={item.equipo} />
 
             <InputError message={errors[`${prefijo}.id`]} />
 

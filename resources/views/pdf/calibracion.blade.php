@@ -52,6 +52,7 @@
         .tabla th.fin { border-radius: 0 5px 0 0; }
         .tabla td { padding: 4px 8px; text-align: center; border-bottom: 1px solid #f0f0f0; }
         .tabla tr.par td { background: #fafafa; }
+        .tabla th.izquierda, .tabla td.izquierda { text-align: left; }
         .tabla tr.ultima td { border-bottom: 0; }
         .enlace { color: #2563eb; text-decoration: underline; }
         h3 { font-size: 10.5px; margin: 12px 0 5px; }
@@ -107,7 +108,7 @@
                 <div class="tarjeta">
                     <div class="titulo">Instrumento de medición</div>
                     <div class="cuerpo"><table>
-                        <tr><td class="etiqueta">ID de Equipo</td><td class="valor">{{ data_get($equipo->ficha_tecnica, 'numero_activo') ?: $equipo->codigo }}</td></tr>
+                        <tr><td class="etiqueta">ID de Equipo</td><td class="valor">{{ $equipo->codigo }}</td></tr>
                         <tr><td class="etiqueta">Descripción</td><td class="valor">{{ $equipo->tipoEquipo->nombre }}</td></tr>
                         <tr><td class="etiqueta">Fabricante</td><td class="valor">{{ $equipo->fabricante->nombre }}</td></tr>
                         <tr><td class="etiqueta">Modelo</td><td class="valor">{{ $equipo->modelo }}</td></tr>
@@ -138,16 +139,15 @@
     <h3>Trazabilidad:</h3>
     <div class="caja"><table class="tabla">
         <thead>
-            <tr><th class="inicio">ID</th><th>Descripción</th><th>Número de Modelo</th><th>Número de Serie</th><th>Fecha Vencimiento Calibración</th><th class="fin">Certificado</th></tr>
+            <tr><th class="inicio izquierda">ID</th><th class="izquierda">Descripción</th><th>Número de Modelo</th><th>Número de Serie</th><th class="fin">Certificado</th></tr>
         </thead>
         <tbody>
             @forelse ($trazabilidad as $patron)
                 <tr class="{{ $loop->even ? 'par' : '' }} {{ $loop->last ? 'ultima' : '' }}">
-                    <td>{{ $patron['id'] }}</td>
-                    <td>{{ $patron['descripcion'] }}</td>
+                    <td class="izquierda">{{ $patron['id'] }}</td>
+                    <td class="izquierda">{{ $patron['descripcion'] }}</td>
                     <td>{{ $patron['modelo'] }}</td>
                     <td>{{ $patron['serie'] }}</td>
-                    <td>{{ $fecha($patron['vencimiento']) }}</td>
                     <td>
                         @if ($patron['certificado'])
                             <a href="{{ $patron['certificado']['url'] }}" class="enlace">{{ $patron['certificado']['numero'] }}</a>
@@ -157,7 +157,7 @@
                     </td>
                 </tr>
             @empty
-                <tr class="ultima"><td colspan="6" class="muted">No se registraron patrones de referencia.</td></tr>
+                <tr class="ultima"><td colspan="5" class="muted">No se registraron patrones de referencia.</td></tr>
             @endforelse
         </tbody>
     </table></div>

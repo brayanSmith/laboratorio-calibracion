@@ -65,6 +65,19 @@ test('lista los equipos recibidos sin orden de trabajo para agendar mantenimient
         ->assertJsonPath('0.equipo.codigo', 'EQ-LISTO');
 });
 
+test('los equipos para agendar traen los datos de la columna equipo y su ubicacion', function () {
+    $programacion = crearEquipoRecibido($this->bahia, 'EQ-DATOS');
+    $equipo = $programacion->equipo->load('tipoEquipo', 'area', 'bahia');
+
+    $this->actingAs($this->admin)
+        ->getJson(route('orden-trabajos.equipos-listos'))
+        ->assertOk()
+        ->assertJsonPath('0.equipo.numero_serie', $equipo->numero_serie)
+        ->assertJsonPath('0.equipo.tipo_equipo.tipo_mantenimiento', $equipo->tipoEquipo->tipo_mantenimiento)
+        ->assertJsonPath('0.equipo.area.nombre', $equipo->area->nombre)
+        ->assertJsonPath('0.equipo.bahia.nombre', $this->bahia->nombre);
+});
+
 test('un equipo vuelve a aparecer si su orden de trabajo no esta agendada todavia', function () {
     $devuelto = crearEquipoRecibido($this->bahia, 'EQ-DEVUELTO');
 
@@ -289,6 +302,94 @@ test('agenda mantenimiento asignado a un tercero y crea el servicio_tercero con 
         ->codigo_despacho->toBe('OB-2002');
 
     expect(Mantenimiento::where('orden_trabajo_id', $orden->id)->count())->toBe(0);
+});
+
+test('agenda mantenimiento y calibracion asignados a un tercero y deja la orden con la calibracion de tercero', function () {
+    $programacion = crearEquipoRecibido($this->bahia);
+    $programacion->update(['tipo_servicio' => 'MANTENIMIENTO,CALIBRACION']);
+    $empresa = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    $this->actingAs($this->admin)
+        ->post(route('orden-trabajos.store'), [
+            'equipos_listos' => [
+                $programacion->id => [
+                    'listo_para_mantenimiento' => '1',
+                    'mantenimiento_asignado_tercero' => '1',
+                    'calibracion_asignado_tercero' => '1',
+                    'empresa_tercero_id' => $empresa->id,
+                ],
+            ],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $orden = OrdenTrabajo::where('equipo_programacion_id', $programacion->id)->firstOrFail();
+
+    expect($orden)
+        ->mantenimiento_asignado_tercero->toBeTrue()
+        ->calibracion_asignado_tercero->toBeTrue()
+        ->listo_para_calibracion->toBeFalse();
+
+    // La calibración de tercero se crea al finalizar el mantenimiento, no al agendar.
+    expect(ServicioTercero::where('orden_trabajo_id', $orden->id)->pluck('tipo_servicio')->all())->toBe(['MANTENIMIENTO']);
+});
+
+test('la calibracion de tercero no se guarda si la programacion no incluye calibracion', function () {
+    $programacion = crearEquipoRecibido($this->bahia);
+    $empresa = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    $this->actingAs($this->admin)
+        ->post(route('orden-trabajos.store'), [
+            'equipos_listos' => [
+                $programacion->id => [
+                    'listo_para_mantenimiento' => '1',
+                    'mantenimiento_asignado_tercero' => '1',
+                    'calibracion_asignado_tercero' => '1',
+                    'empresa_tercero_id' => $empresa->id,
+                ],
+            ],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(OrdenTrabajo::where('equipo_programacion_id', $programacion->id)->sole()->calibracion_asignado_tercero)->toBeFalse();
+});
+
+test('la calibracion solo se asigna a tercero junto con el mantenimiento de tercero', function () {
+    $programacion = crearEquipoRecibido($this->bahia);
+    $programacion->update(['tipo_servicio' => 'MANTENIMIENTO,CALIBRACION']);
+
+    $this->actingAs($this->admin)
+        ->post(route('orden-trabajos.store'), [
+            'equipos_listos' => [
+                $programacion->id => [
+                    'listo_para_mantenimiento' => '1',
+                    'mantenimiento_asignado_tercero' => '0',
+                    'calibracion_asignado_tercero' => '1',
+                    'tecnico_id' => $this->admin->id,
+                ],
+            ],
+        ])
+        ->assertSessionHasErrors('equipos_listos.0.calibracion_asignado_tercero');
+
+    expect(OrdenTrabajo::count())->toBe(0);
+});
+
+test('sin el permiso de calibraciones de terceros no se puede asignar la calibracion a un tercero al agendar', function () {
+    $programacion = crearEquipoRecibido($this->bahia);
+    $empresa = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $usuario = usuarioConPermisos($this->tenant, [TenantPermission::AgendarMantenimiento, TenantPermission::MantenimientosTerceros]);
+
+    $this->actingAs($usuario)
+        ->post(route('orden-trabajos.store'), [
+            'equipos_listos' => [
+                $programacion->id => [
+                    'listo_para_mantenimiento' => '1',
+                    'mantenimiento_asignado_tercero' => '1',
+                    'calibracion_asignado_tercero' => '1',
+                    'empresa_tercero_id' => $empresa->id,
+                ],
+            ],
+        ])
+        ->assertSessionHasErrors('equipos_listos.0.calibracion_asignado_tercero');
 });
 
 test('no crea una orden de trabajo para un equipo que no se marco como listo', function () {

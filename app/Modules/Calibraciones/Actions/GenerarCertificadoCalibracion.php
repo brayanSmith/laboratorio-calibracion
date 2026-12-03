@@ -77,7 +77,7 @@ class GenerarCertificadoCalibracion
      * Filas de la tabla de trazabilidad: los patrones de referencia elegidos en la
      * calibración, cada uno con su certificado de calibración más reciente (o el inicial).
      *
-     * @return list<array{id: string, descripcion: string, modelo: string, serie: string, vencimiento: ?string, certificado: ?array{numero: string, url: string}}>
+     * @return list<array{id: string, descripcion: string, modelo: string, serie: string, certificado: ?array{numero: string, url: string}}>
      */
     private function trazabilidad(Calibracion $calibracion): array
     {
@@ -86,11 +86,10 @@ class GenerarCertificadoCalibracion
                 $certificado = $patron->certificadoCalibracionVigente();
 
                 return [
-                    'id' => data_get($patron->ficha_tecnica, 'numero_activo') ?: $patron->codigo,
-                    'descripcion' => $patron->codigo_nombre,
+                    'id' => $patron->codigo,
+                    'descripcion' => $patron->tipoEquipo->nombre,
                     'modelo' => $patron->modelo,
                     'serie' => $patron->numero_serie,
-                    'vencimiento' => $certificado['vencimiento'] ?? null,
                     'certificado' => $certificado === null ? null : [
                         'numero' => $certificado['numero'],
                         'url' => $certificado['url'],

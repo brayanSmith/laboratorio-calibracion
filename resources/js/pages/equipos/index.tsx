@@ -26,10 +26,11 @@ export default function EquiposIndex({ equipos, options }: Props) {
     useRecorrido(RECORRIDO_EQUIPOS, { pagina: true });
     const { can } = usePermissions();
     const [tarjetaActiva, setTarjetaActiva] = useState<string | null>(null);
-    // Activos/inactivos y tipo A/B van cada uno en una sola tarjeta, como una lista con la
-    // cantidad de cada opción; las casillas marcadas son las que filtra "Ver".
+    // Activos/inactivos, tipo A/B y con/sin patrón van cada uno en una sola tarjeta, como
+    // una lista con la cantidad de cada opción; las casillas marcadas son las que filtran.
     const [estados, setEstados] = useState(['ACTIVOS', 'INACTIVOS']);
     const [tipos, setTipos] = useState(['A', 'B']);
+    const [patrones, setPatrones] = useState(['CON_PATRON', 'SIN_PATRON']);
     const contar = (cumple: (equipo: Equipo) => boolean) =>
         equipos.filter(cumple).length;
 
@@ -104,7 +105,28 @@ export default function EquiposIndex({ equipos, options }: Props) {
             titulo: 'Patrón de referencia',
             icono: ShieldCheck,
             tono: 'violet',
-            cumple: (equipo) => equipo.patron_referencia,
+            cumple: (equipo) =>
+                patrones.includes(
+                    equipo.patron_referencia ? 'CON_PATRON' : 'SIN_PATRON',
+                ),
+            lista: {
+                opciones: [
+                    {
+                        valor: 'CON_PATRON',
+                        etiqueta: 'Con patrón',
+                        tono: 'violet',
+                        cantidad: contar((equipo) => equipo.patron_referencia),
+                    },
+                    {
+                        valor: 'SIN_PATRON',
+                        etiqueta: 'Sin patrón',
+                        tono: 'amber',
+                        cantidad: contar((equipo) => !equipo.patron_referencia),
+                    },
+                ],
+                marcadas: patrones,
+                onCambiar: setPatrones,
+            },
         },
     ];
     const tarjetas: TarjetaEquipos[] = definiciones.map((tarjeta) => ({
@@ -113,8 +135,8 @@ export default function EquiposIndex({ equipos, options }: Props) {
         filtros: [],
     }));
 
-    // Las casillas de Estado y Tipo filtran siempre y se combinan entre sí (con todo
-    // marcado no quitan nada); "Ver" de Patrón de referencia se suma encima.
+    // Las casillas de Estado, Tipo y Patrón filtran siempre y se combinan entre sí
+    // (con todo marcado no quitan nada).
     const activa = tarjetas.find((tarjeta) => tarjeta.id === tarjetaActiva);
     const equiposVisibles = equipos.filter(
         (equipo) =>
@@ -133,6 +155,7 @@ export default function EquiposIndex({ equipos, options }: Props) {
         if (tarjeta.id === 'equipos-todos') {
             setEstados(['ACTIVOS', 'INACTIVOS']);
             setTipos(['A', 'B']);
+            setPatrones(['CON_PATRON', 'SIN_PATRON']);
             setTarjetaActiva(null);
 
             return;
@@ -187,7 +210,9 @@ export default function EquiposIndex({ equipos, options }: Props) {
                 />
 
                 <EquiposTabla
-                    key={[tarjetaActiva, ...estados, ...tipos].join('-')}
+                    key={[tarjetaActiva, ...estados, ...tipos, ...patrones].join(
+                        '-',
+                    )}
                     equipos={equiposVisibles}
                     options={options}
                     conEliminarPorLote

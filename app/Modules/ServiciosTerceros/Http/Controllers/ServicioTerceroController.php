@@ -226,7 +226,10 @@ class ServicioTerceroController extends Controller
 
     /**
      * Finish the servicio de tercero: guarda el documento (PDF) del servicio y el
-     * estado final del equipo, y cierra el tiempo_servicio en curso. Si quedó APROBADO
+     * estado final del equipo, y cierra el tiempo_servicio en curso. Si es un mantenimiento
+     * que quedó APROBADO y la orden también tiene la calibración asignada a tercero, el
+     * equipo no va a despacho: pasa a calibración, con un servicio de tercero de calibración
+     * con el mismo laboratorio. Si no, al quedar APROBADO
      * crea el despacho de la orden de trabajo (sin técnico todavía) para "Agendar
      * Despachos" (ver OrdenTrabajoController::despachosListos()) y, si el servicio es de
      * calibración, marca la orden como calibracion_finalizado. Si quedó FUERA_DE_SERVICIO y se
@@ -254,7 +257,27 @@ class ServicioTerceroController extends Controller
                     ->store("servicios-terceros/{$servicioTercero->tenant_id}/{$servicioTercero->id}", 'public'),
             ]);
 
-            if ($estadoFinal === 'APROBADO') {
+            $ordenTrabajo = $servicioTercero->ordenTrabajo;
+            $pasaACalibracionTercero = $servicioTercero->tipo_servicio === 'MANTENIMIENTO'
+                && $ordenTrabajo?->calibracion_asignado_tercero
+                && $ordenTrabajo->requiere_calibracion;
+
+            if ($estadoFinal === 'APROBADO' && $pasaACalibracionTercero) {
+                // Se marca lista antes de crear el servicio para que este registre el
+                // seguimiento de la calibración (ver ServicioTercero::booted()).
+                $ordenTrabajo->update([
+                    'mantenimiento_finalizado' => true,
+                    'listo_para_calibracion' => true,
+                ]);
+
+                ServicioTercero::create([
+                    'orden_trabajo_id' => $ordenTrabajo->id,
+                    'fecha_programada' => now()->toDateString(),
+                    'tipo_servicio' => 'CALIBRACION',
+                    'empresa_tercero_id' => $servicioTercero->empresa_tercero_id,
+                    'tenant_id' => $servicioTercero->tenant_id,
+                ]);
+            } elseif ($estadoFinal === 'APROBADO') {
                 if ($servicioTercero->tipo_servicio === 'CALIBRACION') {
                     $servicioTercero->ordenTrabajo->update(['calibracion_finalizado' => true]);
                 }

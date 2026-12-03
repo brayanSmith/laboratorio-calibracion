@@ -35,7 +35,7 @@ const colorResultado: Record<'APROBADO' | 'NO_APROBADO', string> = {
 };
 
 /** Resultados de la calibración: una fila por cada detalle_medicion_alcance del equipo,
- * creadas al agendar (ver OrdenTrabajoController::crearDetallesMedicionCalibracion()). No
+ * creadas al agendar (ver CrearDetallesMedicionCalibracion). No
  * se agregan ni quitan filas aquí. Valor instrumento es el único campo editable; error
  * encontrado y resultado se calculan en vivo a partir de él (y se recalculan en el
  * servidor al guardar, ver CalibracionController::update()). Se edita como tabla dentro

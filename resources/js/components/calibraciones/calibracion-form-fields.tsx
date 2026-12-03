@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CalibracionAlcanceMedicionAviso from '@/components/calibraciones/calibracion-alcance-medicion-aviso';
 import CalibracionResultados from '@/components/calibraciones/calibracion-resultados';
 import Combobox from '@/components/combobox';
 import TrazabilidadCalibracionField from '@/components/calibraciones/trazabilidad-calibracion-field';
@@ -10,6 +11,7 @@ import type { ValoresInstrumento } from '@/lib/calibracion-resultado';
 import type {
     Calibracion,
     CalibracionOption,
+    CalibracionOptions,
     PatronReferenciaOption,
 } from '@/types';
 import { formatearFecha } from '@/lib/fechas';
@@ -23,6 +25,8 @@ type Props = {
     /** Equipos marcados como patrón de referencia, para la trazabilidad. */
     patronesReferencia: PatronReferenciaOption[];
     novedadesCalibracion: CalibracionOption[];
+    /** Unidades de medida, para crear el alcance de medición del equipo si le falta. */
+    unidadesMedida: CalibracionOptions['unidadesMedida'];
     errors: Partial<Record<string, string>>;
 };
 
@@ -60,6 +64,7 @@ export default function CalibracionFormFields({
     procedimientos,
     patronesReferencia,
     novedadesCalibracion,
+    unidadesMedida,
     errors,
 }: Props) {
     const [procedimientoId, setProcedimientoId] = useState(
@@ -271,7 +276,13 @@ export default function CalibracionFormFields({
             </div>
 
             {/* Resultados de la calibración */}
-            <div className="min-w-0 sm:col-span-2">
+            <div className="min-w-0 space-y-3 sm:col-span-2">
+                {calibracion.detalles_medicion.length === 0 ? (
+                    <CalibracionAlcanceMedicionAviso
+                        calibracion={calibracion}
+                        unidadesMedida={unidadesMedida}
+                    />
+                ) : null}
                 <CalibracionResultados
                     detalles={calibracion.detalles_medicion}
                     valoresInstrumento={valoresInstrumento}

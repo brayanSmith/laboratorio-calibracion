@@ -16,7 +16,7 @@ export type CalibracionOption = {
 
 /** Equipo patrón de referencia que se puede agregar a la trazabilidad de una calibración. */
 export type PatronReferenciaOption = CalibracionOption & {
-    /** N° de activo, o el código si no tiene: el ID que sale en el certificado. */
+    /** Código del equipo: el ID que sale en el certificado. */
     codigo: string;
     descripcion: string;
     modelo: string;
@@ -26,8 +26,6 @@ export type PatronReferenciaOption = CalibracionOption & {
     certificado: {
         numero: string;
         url: string;
-        /** Fecha (Y-m-d) en que vence, según su programación de calibración. */
-        vencimiento: string | null;
     } | null;
 };
 
@@ -42,7 +40,7 @@ export type CalibracionAreaEquipo = {
 /**
  * Una fila de resultados de la calibración, creada al agendar según el
  * detalle_medicion_alcance del equipo (ver
- * OrdenTrabajoController::crearDetallesMedicionCalibracion()). valor_referencia,
+ * CrearDetallesMedicionCalibracion). valor_referencia,
  * unidad_simbolo, emp e incertidumbre son datos de referencia conocidos de antemano; el
  * resto se completa cuando se realiza la medición real.
  */
@@ -107,13 +105,28 @@ export type Calibracion = {
         tipo_tecnologia: string;
         ficha_tecnica: EquipoFichaTecnica | null;
         fabricante: { nombre: string };
-        tipo_equipo: { nombre: string; tipo_mantenimiento: string };
+        tipo_equipo: { id: number; nombre: string; tipo_mantenimiento: string };
         cliente: { nombre: string } | null;
         area: CalibracionAreaEquipo | null;
     };
     detalles_medicion: CalibracionDetalleMedicion[];
+    /**
+     * El alcance de medición del equipo (tipo, modelo y alcance de indicación), con su
+     * precisión y unidad, y si ya está registrado; null si el equipo no tiene alcance de
+     * indicación en su especificación técnica.
+     */
+    alcance_medicion: CalibracionAlcanceMedicion | null;
     /** Los PDF emitidos, del original a la corrección más reciente. */
     versiones: VersionDocumento[];
+};
+
+export type CalibracionAlcanceMedicion = {
+    tipo_equipo_id: number;
+    modelo: string;
+    alcance_indicacion: string;
+    precision: string | null;
+    unidad_medida_id: number | null;
+    registrado: boolean;
 };
 
 export type CalibracionOptions = {
@@ -123,4 +136,6 @@ export type CalibracionOptions = {
     /** Equipos marcados como patrón de referencia, para elegir la trazabilidad. */
     patronesReferencia: PatronReferenciaOption[];
     novedadesCalibracion: CalibracionOption[];
+    /** Unidades de medida, para crear el alcance de medición del equipo si le falta. */
+    unidadesMedida: (CalibracionOption & { simbolo: string })[];
 };

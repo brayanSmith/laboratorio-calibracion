@@ -144,6 +144,52 @@ test('finalizar aprobado crea el despacho de la orden de trabajo y cierra el tie
         ->and($tiempo->fin)->not->toBeNull();
 });
 
+test('finalizar aprobado un mantenimiento con la calibracion asignada a tercero pasa a calibracion en vez de despacho', function () {
+    $servicio = crearServicioTercero($this->bahia);
+    $servicio->ordenTrabajo->update(['mantenimiento_asignado_tercero' => true, 'calibracion_asignado_tercero' => true]);
+    $servicio->ordenTrabajo->equipoProgramacion->update(['tipo_servicio' => 'MANTENIMIENTO,CALIBRACION']);
+
+    $this->actingAs($this->admin)
+        ->post(route('servicio-terceros.finalizar', $servicio), ['estado_final_equipo' => 'APROBADO', 'pdf_servicio' => pdfServicio(), 'numero_certificado' => 'CERT-1', 'fecha_servicio' => now()->toDateString()])
+        ->assertSessionHasNoErrors();
+
+    $calibracion = ServicioTercero::where('orden_trabajo_id', $servicio->orden_trabajo_id)
+        ->where('tipo_servicio', 'CALIBRACION')
+        ->sole();
+
+    expect($calibracion)
+        ->empresa_tercero_id->toBe($servicio->empresa_tercero_id)
+        ->estado_servicio->toBe('PENDIENTE')
+        ->and($servicio->ordenTrabajo->refresh())
+        ->mantenimiento_finalizado->toBeTrue()
+        ->listo_para_calibracion->toBeTrue()
+        ->calibracion_finalizado->toBeFalse()
+        ->and(Despacho::count())->toBe(0)
+        // Ya agendada: no vuelve a salir en "Agendar Calibraciones".
+        ->and(OrdenTrabajo::listosParaCalibracion($this->tenant->id)->count())->toBe(0);
+
+    // Al finalizar la calibración del tercero, el equipo sí sigue a despacho.
+    $this->actingAs($this->admin)
+        ->post(route('servicio-terceros.finalizar', $calibracion), ['estado_final_equipo' => 'APROBADO', 'pdf_servicio' => pdfServicio(), 'numero_certificado' => 'CERT-2', 'fecha_servicio' => now()->toDateString()])
+        ->assertSessionHasNoErrors();
+
+    expect($servicio->ordenTrabajo->refresh()->calibracion_finalizado)->toBeTrue()
+        ->and(Despacho::where('orden_trabajo_id', $servicio->orden_trabajo_id)->count())->toBe(1);
+});
+
+test('finalizar fuera de servicio un mantenimiento con la calibracion asignada a tercero no crea la calibracion', function () {
+    $servicio = crearServicioTercero($this->bahia);
+    $servicio->ordenTrabajo->update(['calibracion_asignado_tercero' => true]);
+    $servicio->ordenTrabajo->equipoProgramacion->update(['tipo_servicio' => 'MANTENIMIENTO,CALIBRACION']);
+
+    $this->actingAs($this->admin)
+        ->post(route('servicio-terceros.finalizar', $servicio), ['estado_final_equipo' => 'FUERA_DE_SERVICIO', 'pdf_servicio' => pdfServicio()])
+        ->assertSessionHasNoErrors();
+
+    expect(ServicioTercero::where('tipo_servicio', 'CALIBRACION')->count())->toBe(0)
+        ->and(Despacho::count())->toBe(0);
+});
+
 test('finalizar fuera de servicio con re-agendar crea una nueva orden de trabajo y ningun despacho', function () {
     $servicio = crearServicioTercero($this->bahia);
     $programacionId = $servicio->ordenTrabajo->equipo_programacion_id;

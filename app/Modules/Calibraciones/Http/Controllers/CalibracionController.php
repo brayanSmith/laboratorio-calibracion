@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Empresa;
 use App\Models\User;
 use App\Models\VersionDocumento;
+use App\Modules\AlcancesMedicion\Models\MedicionAlcance;
 use App\Modules\Calibraciones\Actions\GenerarCertificadoCalibracion;
 use App\Modules\Calibraciones\Http\Requests\FinalizarCalibracionRequest;
 use App\Modules\Calibraciones\Http\Requests\UpdateCalibracionRequest;
@@ -16,6 +17,7 @@ use App\Modules\Calibraciones\Models\Calibracion;
 use App\Modules\Calibraciones\Models\DetalleMedicionCalibracion;
 use App\Modules\Calibraciones\Models\ProcedimientoCalibracion;
 use App\Modules\Catalogos\Models\Novedad;
+use App\Modules\Catalogos\Models\UnidadMedida;
 use App\Modules\Despachos\Models\Despacho;
 use App\Modules\Equipos\Models\Equipo;
 use App\Modules\Equipos\Models\EquipoProgramacion;
@@ -64,6 +66,7 @@ class CalibracionController extends Controller
             'empresasTerceras' => EmpresaTercero::query()->where('tenant_id', $tenantId)->orderBy('nombre')->get(['id', 'nombre']),
             'laboratorioPropio' => Empresa::laboratorioDelTenant($tenantId),
             'procedimientos' => ProcedimientoCalibracion::query()->where('tenant_id', $tenantId)->orderBy('nombre')->get(['id', 'nombre']),
+            'unidadesMedida' => UnidadMedida::query()->where('tenant_id', $tenantId)->orderBy('nombre')->get(['id', 'nombre', 'simbolo']),
             'novedadesCalibracion' => Novedad::query()->where('tenant_id', $tenantId)->where('categoria', 'CALIBRACION')->orderBy('nombre')->get(['id', 'nombre']),
             'patronesReferencia' => Equipo::query()
                 ->where('tenant_id', $tenantId)
@@ -82,7 +85,7 @@ class CalibracionController extends Controller
      * certificado vigente (ver Equipo::certificadoCalibracionVigente()), lo mismo que
      * muestra el certificado de calibración. Requiere tipoEquipo y equipoProgramaciones.
      *
-     * @return array{id: int, nombre: string, codigo: string, descripcion: string, modelo: string, numero_serie: string, activo: bool, certificado: ?array{numero: string, url: string, vencimiento: ?string}}
+     * @return array{id: int, nombre: string, codigo: string, descripcion: string, modelo: string, numero_serie: string, activo: bool, certificado: ?array{numero: string, url: string}}
      */
     private static function datosPatron(Equipo $equipo): array
     {
@@ -92,15 +95,14 @@ class CalibracionController extends Controller
             'id' => $equipo->id,
             'nombre' => collect([$equipo->codigo, $equipo->tipoEquipo?->nombre, $equipo->modelo, $equipo->numero_serie])->filter()->implode(' · ')
                 .($equipo->activo ? '' : ' ('.__('inactivo').')'),
-            'codigo' => data_get($equipo->ficha_tecnica, 'numero_activo') ?: $equipo->codigo,
-            'descripcion' => $equipo->codigo_nombre,
+            'codigo' => $equipo->codigo,
+            'descripcion' => $equipo->tipoEquipo->nombre,
             'modelo' => $equipo->modelo,
             'numero_serie' => $equipo->numero_serie,
             'activo' => $equipo->activo,
             'certificado' => $certificado === null ? null : [
                 'numero' => $certificado['numero'],
                 'url' => $certificado['url'],
-                'vencimiento' => $certificado['vencimiento'],
             ],
         ];
     }
@@ -137,6 +139,7 @@ class CalibracionController extends Controller
                 'ordenTrabajo.equipoProgramacion:id,equipo_id',
                 'ordenTrabajo.equipoProgramacion.equipo:id,codigo,modelo,cliente_id,tipo_equipo_id,fabricante_id,area_id,numero_serie,tipo_tecnologia,ficha_tecnica,activo',
                 'ordenTrabajo.equipoProgramacion.equipo.area:id,nombre,descripcion,direccion',
+                'ordenTrabajo.equipoProgramacion.equipo.equipoEspecificacionTecnica:id,equipo_id,alcance_indicacion,precision,unidad_medida_id',
                 'ordenTrabajo.equipoProgramacion.equipo.cliente:id,nombre',
                 'ordenTrabajo.equipoProgramacion.equipo.fabricante:id,nombre',
                 'ordenTrabajo.equipoProgramacion.equipo.tipoEquipo:id,nombre,tipo_mantenimiento',
@@ -159,6 +162,13 @@ class CalibracionController extends Controller
             ->with(['tipoEquipo:id,nombre', 'equipoProgramaciones'])
             ->get()
             ->mapWithKeys(fn (Equipo $equipo) => [$equipo->id => self::datosPatron($equipo)]);
+
+        // Para saber si el equipo de cada calibración ya tiene alcance de medición registrado.
+        $alcancesRegistrados = MedicionAlcance::query()
+            ->where('tenant_id', $tenantId)
+            ->get(['tipo_equipo_id', 'modelo', 'alcance_indicacion'])
+            ->map(fn (MedicionAlcance $alcance) => "{$alcance->tipo_equipo_id}|{$alcance->modelo}|{$alcance->alcance_indicacion}")
+            ->flip();
 
         return $calibraciones
             ->map(fn (Calibracion $calibracion) => [
@@ -200,6 +210,7 @@ class CalibracionController extends Controller
                     'ficha_tecnica' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->ficha_tecnica,
                     'fabricante' => ['nombre' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->fabricante->nombre],
                     'tipo_equipo' => [
+                        'id' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->tipo_equipo_id,
                         'nombre' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->tipoEquipo->nombre,
                         'tipo_mantenimiento' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->tipoEquipo->tipo_mantenimiento,
                     ],
@@ -210,6 +221,7 @@ class CalibracionController extends Controller
                         'descripcion' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->area->descripcion,
                     ],
                 ],
+                'alcance_medicion' => self::alcanceMedicionDelEquipo($calibracion->ordenTrabajo->equipoProgramacion->equipo, $alcancesRegistrados),
                 'versiones' => $calibracion->versiones->map(fn (VersionDocumento $version) => $version->paraListado())->values(),
                 'detalles_medicion' => $calibracion->detalleMedicionCalibracion
                     ->sortBy('id')
@@ -228,6 +240,32 @@ class CalibracionController extends Controller
                         'resultado_calibracion' => $detalle->resultado_calibracion,
                     ])->values(),
             ]);
+    }
+
+    /**
+     * Lo que identifica el alcance de medición del equipo (tipo, modelo y alcance de
+     * indicación), con su precisión y unidad para prellenar uno nuevo, y si ya está
+     * registrado. Null si el equipo no tiene especificación técnica con alcance de indicación.
+     *
+     * @param  Collection<string, int>  $alcancesRegistrados  claves "tipo|modelo|alcance"
+     * @return array{tipo_equipo_id: int, modelo: string, alcance_indicacion: string, precision: ?string, unidad_medida_id: ?int, registrado: bool}|null
+     */
+    private static function alcanceMedicionDelEquipo(Equipo $equipo, Collection $alcancesRegistrados): ?array
+    {
+        $especificacion = $equipo->equipoEspecificacionTecnica;
+
+        if (! $especificacion || blank($especificacion->alcance_indicacion)) {
+            return null;
+        }
+
+        return [
+            'tipo_equipo_id' => $equipo->tipo_equipo_id,
+            'modelo' => $equipo->modelo,
+            'alcance_indicacion' => $especificacion->alcance_indicacion,
+            'precision' => $especificacion->precision,
+            'unidad_medida_id' => $especificacion->unidad_medida_id,
+            'registrado' => $alcancesRegistrados->has("{$equipo->tipo_equipo_id}|{$equipo->modelo}|{$especificacion->alcance_indicacion}"),
+        ];
     }
 
     /**
@@ -257,7 +295,7 @@ class CalibracionController extends Controller
     /**
      * Update the specified calibracion: sus datos y los resultados de los
      * detalle_medicion_calibracion que ya existían (ver
-     * OrdenTrabajoController::crearDetallesMedicionCalibracion()). No crea ni elimina
+     * CrearDetallesMedicionCalibracion). No crea ni elimina
      * detalles, solo completa los valores de la medición real.
      *
      * Si la calibración ya estaba finalizada y algo cambió, se emite una nueva versión del
@@ -329,7 +367,7 @@ class CalibracionController extends Controller
 
             // emp_porcentaje, emp_porcentaje_positivo y emp_porcentaje_negativo no se
             // tocan aquí: son datos de referencia calculados una sola vez al agendar
-            // (ver OrdenTrabajoController::crearDetallesMedicionCalibracion()).
+            // (ver CrearDetallesMedicionCalibracion).
             $detalle->update([
                 'valor_instrumento' => $valorInstrumento,
                 'error_encontrado' => $errorEncontrado,

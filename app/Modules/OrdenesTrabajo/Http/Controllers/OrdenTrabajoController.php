@@ -5,11 +5,11 @@ namespace App\Modules\OrdenesTrabajo\Http\Controllers;
 use App\Enums\TenantPermission;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Modules\AlcancesMedicion\Models\MedicionAlcance;
+use App\Modules\Calibraciones\Actions\CrearDetallesMedicionCalibracion;
 use App\Modules\Calibraciones\Http\Controllers\CalibracionController;
 use App\Modules\Calibraciones\Models\Calibracion;
-use App\Modules\Calibraciones\Models\DetalleMedicionCalibracion;
 use App\Modules\Despachos\Models\Despacho;
+use App\Modules\Equipos\Models\Equipo;
 use App\Modules\Equipos\Models\EquipoProgramacion;
 use App\Modules\Mantenimientos\Models\Mantenimiento;
 use App\Modules\Mantenimientos\Models\MantenimientoCheckList;
@@ -63,13 +63,11 @@ class OrdenTrabajoController extends Controller
         $equipos = EquipoProgramacion::query()
             ->listosParaMantenimiento($tenantId)
             ->with([
-                'equipo:id,codigo,modelo,cliente_id,tipo_equipo_id',
-                'equipo.cliente:id,nombre',
-                'equipo.tipoEquipo:id,nombre',
+                ...self::relacionesEquipoAgendar('equipo'),
                 'ordenesTrabajo' => fn ($query) => $query->where('listo_para_mantenimiento', false),
             ])
             ->orderBy('id')
-            ->get(['id', 'equipo_id']);
+            ->get(['id', 'equipo_id', 'tipo_servicio']);
 
         return response()->json($equipos->map(function (EquipoProgramacion $programacion) {
             $ordenPendiente = $programacion->ordenesTrabajo->first();
@@ -77,13 +75,8 @@ class OrdenTrabajoController extends Controller
             return [
                 'id' => $programacion->id,
                 'devolucion' => $ordenPendiente !== null && $ordenPendiente->devolucion,
-                'equipo' => [
-                    'id' => $programacion->equipo->id,
-                    'codigo' => $programacion->equipo->codigo,
-                    'modelo' => $programacion->equipo->modelo,
-                    'tipo_equipo' => ['nombre' => $programacion->equipo->tipoEquipo->nombre],
-                    'cliente' => ['nombre' => $programacion->equipo->cliente->nombre],
-                ],
+                'requiere_calibracion' => in_array('CALIBRACION', explode(',', $programacion->tipo_servicio), true),
+                'equipo' => self::datosEquipoAgendar($programacion->equipo),
             ];
         })->values());
     }
@@ -91,8 +84,9 @@ class OrdenTrabajoController extends Controller
     /**
      * Create an orden de trabajo for every equipo marcado con listo_para_mantenimiento,
      * con un código secuencial por tenant (OT-0001, OT-0002...). Si además se asignó a
-     * un tercero, crea el servicio_tercero correspondiente; si no, crea el mantenimiento
-     * con el técnico elegido y su checklist, copiado del tipo de equipo.
+     * un tercero, crea el servicio_tercero correspondiente (y, si también se le asignó la
+     * calibración, la orden queda con calibracion_asignado_tercero); si no, crea el
+     * mantenimiento con el técnico elegido y su checklist, copiado del tipo de equipo.
      */
     public function store(StoreOrdenTrabajoRequest $request): RedirectResponse
     {
@@ -125,6 +119,11 @@ class OrdenTrabajoController extends Controller
                 }
 
                 $ordenPendiente = $ordenesPendientes->get($equipo['id']);
+                $programacion = $programaciones[$equipo['id']];
+
+                // Solo aplica si la programación del equipo incluye calibración.
+                $calibracionTercero = $equipo['calibracion_asignado_tercero']
+                    && in_array('CALIBRACION', explode(',', $programacion->tipo_servicio), true);
 
                 if ($ordenPendiente) {
                     $ordenPendiente->update([
@@ -132,6 +131,7 @@ class OrdenTrabajoController extends Controller
                         'estado' => 'EN_BAHIA',
                         'listo_para_mantenimiento' => true,
                         'mantenimiento_asignado_tercero' => $equipo['mantenimiento_asignado_tercero'],
+                        'calibracion_asignado_tercero' => $calibracionTercero,
                     ]);
 
                     $ordenTrabajo = $ordenPendiente;
@@ -143,6 +143,7 @@ class OrdenTrabajoController extends Controller
                         'estado' => 'EN_BAHIA',
                         'listo_para_mantenimiento' => true,
                         'mantenimiento_asignado_tercero' => $equipo['mantenimiento_asignado_tercero'],
+                        'calibracion_asignado_tercero' => $calibracionTercero,
                         'tenant_id' => $tenantId,
                     ]);
 
@@ -160,8 +161,6 @@ class OrdenTrabajoController extends Controller
                         'tenant_id' => $tenantId,
                     ]);
                 } else {
-                    $programacion = $programaciones[$equipo['id']];
-
                     $mantenimiento = Mantenimiento::create([
                         'orden_trabajo_id' => $ordenTrabajo->id,
                         'tipo_mantenimiento' => $programacion->tipo_mantenimiento,
@@ -200,23 +199,13 @@ class OrdenTrabajoController extends Controller
 
         $ordenes = OrdenTrabajo::query()
             ->listosParaCalibracion($tenantId)
-            ->with(
-                'equipoProgramacion.equipo:id,codigo,modelo,cliente_id,tipo_equipo_id',
-                'equipoProgramacion.equipo.cliente:id,nombre',
-                'equipoProgramacion.equipo.tipoEquipo:id,nombre',
-            )
+            ->with(self::relacionesEquipoAgendar('equipoProgramacion.equipo'))
             ->orderBy('id')
             ->get(['id', 'equipo_programacion_id']);
 
         return response()->json($ordenes->map(fn (OrdenTrabajo $orden) => [
             'id' => $orden->id,
-            'equipo' => [
-                'id' => $orden->equipoProgramacion->equipo->id,
-                'codigo' => $orden->equipoProgramacion->equipo->codigo,
-                'modelo' => $orden->equipoProgramacion->equipo->modelo,
-                'tipo_equipo' => ['nombre' => $orden->equipoProgramacion->equipo->tipoEquipo->nombre],
-                'cliente' => ['nombre' => $orden->equipoProgramacion->equipo->cliente->nombre],
-            ],
+            'equipo' => self::datosEquipoAgendar($orden->equipoProgramacion->equipo),
         ])->values());
     }
 
@@ -268,7 +257,7 @@ class OrdenTrabajoController extends Controller
                         'tenant_id' => $tenantId,
                     ]);
 
-                    $this->crearDetallesMedicionCalibracion($calibracion, $ordenTrabajo, $tenantId);
+                    app(CrearDetallesMedicionCalibracion::class)->handle($calibracion);
                 }
             }
         });
@@ -291,24 +280,14 @@ class OrdenTrabajoController extends Controller
 
         $despachos = Despacho::query()
             ->listosParaAgendar($tenantId)
-            ->with([
-                'ordenTrabajo.equipoProgramacion.equipo:id,codigo,modelo,cliente_id,tipo_equipo_id',
-                'ordenTrabajo.equipoProgramacion.equipo.cliente:id,nombre',
-                'ordenTrabajo.equipoProgramacion.equipo.tipoEquipo:id,nombre',
-            ])
+            ->with(self::relacionesEquipoAgendar('ordenTrabajo.equipoProgramacion.equipo'))
             ->orderBy('id')
             ->get(['id', 'orden_trabajo_id', 'entrega_autorizada']);
 
         return response()->json($despachos->map(fn (Despacho $despacho) => [
             'id' => $despacho->id,
             'entrega_autorizada' => $despacho->entrega_autorizada,
-            'equipo' => [
-                'id' => $despacho->ordenTrabajo->equipoProgramacion->equipo->id,
-                'codigo' => $despacho->ordenTrabajo->equipoProgramacion->equipo->codigo,
-                'modelo' => $despacho->ordenTrabajo->equipoProgramacion->equipo->modelo,
-                'tipo_equipo' => ['nombre' => $despacho->ordenTrabajo->equipoProgramacion->equipo->tipoEquipo->nombre],
-                'cliente' => ['nombre' => $despacho->ordenTrabajo->equipoProgramacion->equipo->cliente->nombre],
-            ],
+            'equipo' => self::datosEquipoAgendar($despacho->ordenTrabajo->equipoProgramacion->equipo),
         ])->values());
     }
 
@@ -345,67 +324,41 @@ class OrdenTrabajoController extends Controller
     }
 
     /**
-     * Crea los detalle_medicion_calibracion de una calibración recién agendada, uno por
-     * cada detalle_medicion_alcance del equipo (según su tipo_equipo y el alcance_indicacion
-     * de su equipo_especificacion_tecnica). Copia los datos de referencia conocidos de
-     * antemano (valor_referencia, unidad_medida_id, incertidumbre) y calcula emp, emp_porcentaje
-     * y emp_porcentaje_negativo a partir del EMP porcentual del alcance (ver fórmulas abajo); el resto se completa
-     * cuando el técnico realiza la medición real. Si el equipo no tiene especificación
-     * técnica o no hay un medicion_alcance que coincida, no crea nada.
+     * Relaciones a cargar del equipo (en la ruta $ruta) para las modales de agendar.
+     *
+     * @return list<string>
      */
-    private function crearDetallesMedicionCalibracion(Calibracion $calibracion, OrdenTrabajo $ordenTrabajo, int $tenantId): void
+    private static function relacionesEquipoAgendar(string $ruta): array
     {
-        $equipo = $ordenTrabajo->equipoProgramacion->equipo;
-        $especificacionTecnica = $equipo->equipoEspecificacionTecnica;
+        return [
+            "{$ruta}:id,codigo,modelo,numero_serie,cliente_id,tipo_equipo_id,area_id,bahia_id",
+            "{$ruta}.cliente:id,nombre",
+            "{$ruta}.tipoEquipo:id,nombre,tipo_mantenimiento",
+            "{$ruta}.area:id,nombre",
+            "{$ruta}.bahia:id,nombre",
+        ];
+    }
 
-        if (! $especificacionTecnica) {
-            return;
-        }
-
-        $medicionAlcance = MedicionAlcance::query()
-            ->where('tipo_equipo_id', $equipo->tipo_equipo_id)
-            ->where('modelo', $equipo->modelo)
-            ->where('alcance_indicacion', $especificacionTecnica->alcance_indicacion)
-            ->with('detalleMedicionAlcance')
-            ->first();
-
-        if (! $medicionAlcance) {
-            return;
-        }
-
-        foreach ($medicionAlcance->detalleMedicionAlcance as $detalleAlcance) {
-            $valorReferencia = $detalleAlcance->valor_referencia;
-
-            // El alcance guarda el EMP como porcentaje (precisión "%", 5 = 5 %) o como valor
-            // absoluto (precisión "±"). Con porcentaje se pasa a fracción (0.05) y
-            // EMP = valor de referencia * EMP%; con valor absoluto EMP% = EMP / valor de
-            // referencia. EMP% negativo = EMP% - (EMP% * 2), su opuesto;
-            // EMP% positivo es a su vez el opuesto del negativo (es decir, el mismo EMP%). Son
-            // datos de referencia: no dependen de la medición real, así que se calculan una
-            // sola vez aquí.
-            if ($detalleAlcance->emp_porcentaje !== null) {
-                $empPorcentaje = (float) $detalleAlcance->emp_porcentaje / 100;
-                $emp = round((float) $valorReferencia * $empPorcentaje, 2);
-            } else {
-                $emp = $detalleAlcance->emp;
-                $empPorcentaje = (float) $valorReferencia !== 0.0 ? (float) $emp / (float) $valorReferencia : null;
-            }
-
-            $empPorcentajeNegativo = $empPorcentaje !== null ? $empPorcentaje - ($empPorcentaje * 2) : null;
-            $empPorcentajePositivo = $empPorcentajeNegativo !== null ? -$empPorcentajeNegativo : null;
-
-            DetalleMedicionCalibracion::create([
-                'calibracion_id' => $calibracion->id,
-                'detalle_medicion_alcance_id' => $detalleAlcance->id,
-                'valor_referencia' => $valorReferencia,
-                'unidad_medida_id' => $detalleAlcance->unidad_medida_id,
-                'emp' => $emp,
-                'incertidumbre' => $detalleAlcance->incertidumbre,
-                'emp_porcentaje' => $empPorcentaje,
-                'emp_porcentaje_positivo' => $empPorcentajePositivo,
-                'emp_porcentaje_negativo' => $empPorcentajeNegativo,
-                'tenant_id' => $tenantId,
-            ]);
-        }
+    /**
+     * Datos del equipo en las modales de agendar (mantenimiento, calibración y
+     * despachos): los mismos de la columna "Equipo" de las tablas, más cliente y ubicación.
+     *
+     * @return array{id: int, codigo: string, modelo: string, numero_serie: string|null, tipo_equipo: array{nombre: string, tipo_mantenimiento: string|null}, cliente: array{nombre: string}|null, area: array{nombre: string}|null, bahia: array{nombre: string}|null}
+     */
+    private static function datosEquipoAgendar(Equipo $equipo): array
+    {
+        return [
+            'id' => $equipo->id,
+            'codigo' => $equipo->codigo,
+            'modelo' => $equipo->modelo,
+            'numero_serie' => $equipo->numero_serie,
+            'tipo_equipo' => [
+                'nombre' => $equipo->tipoEquipo->nombre,
+                'tipo_mantenimiento' => $equipo->tipoEquipo->tipo_mantenimiento,
+            ],
+            'cliente' => $equipo->cliente ? ['nombre' => $equipo->cliente->nombre] : null,
+            'area' => $equipo->area ? ['nombre' => $equipo->area->nombre] : null,
+            'bahia' => $equipo->bahia ? ['nombre' => $equipo->bahia->nombre] : null,
+        ];
     }
 }

@@ -144,14 +144,29 @@ export type EquipoListoParaMantenimientoItem = {
     id: number;
     /** True si esta orden de trabajo nació de una calibración devuelta a mantenimiento. */
     devolucion: boolean;
-    equipo: EquipoProgramacionBusquedaItem["equipo"];
+    /** True si su programación incluye calibración (no solo mantenimiento). */
+    requiere_calibracion: boolean;
+    equipo: EquipoAgendarItem;
+};
+
+/** Equipo en las modales de agendar: los datos de la columna "Equipo" de las tablas,
+ * más cliente y ubicación. */
+export type EquipoAgendarItem = {
+    id: number;
+    codigo: string;
+    modelo: string;
+    numero_serie: string | null;
+    tipo_equipo: { nombre: string; tipo_mantenimiento: string | null };
+    cliente: { nombre: string } | null;
+    area: { nombre: string } | null;
+    bahia: { nombre: string } | null;
 };
 
 /** Orden de trabajo con el mantenimiento finalizado, lista para "Agendar
  * Calibraciones". */
 export type OrdenListaParaCalibracionItem = {
     id: number;
-    equipo: EquipoProgramacionBusquedaItem["equipo"];
+    equipo: EquipoAgendarItem;
 };
 
 /** Despacho creado al finalizar una calibración, sin técnico de entrega todavía, para
@@ -159,7 +174,7 @@ export type OrdenListaParaCalibracionItem = {
 export type DespachoListoItem = {
     id: number;
     entrega_autorizada: boolean;
-    equipo: EquipoProgramacionBusquedaItem["equipo"];
+    equipo: EquipoAgendarItem;
 };
 
 export type DocumentoEquipoItem = {

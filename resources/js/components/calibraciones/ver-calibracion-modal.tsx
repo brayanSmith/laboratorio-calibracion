@@ -176,9 +176,6 @@ export default function VerCalibracionModal({
                                             <TituloColumna titulo="N° de serie" />
                                         </th>
                                         <th className="px-3 py-2 font-medium">
-                                            <TituloColumna titulo="Vence calibración" />
-                                        </th>
-                                        <th className="px-3 py-2 font-medium">
                                             <TituloColumna titulo="Certificado" />
                                         </th>
                                     </tr>
@@ -198,13 +195,6 @@ export default function VerCalibracionModal({
                                                 </td>
                                                 <td className="px-3 py-2">
                                                     {patron.numero_serie}
-                                                </td>
-                                                <td className="px-3 py-2 whitespace-nowrap">
-                                                    {mostrarFecha(
-                                                        patron.certificado
-                                                            ?.vencimiento ??
-                                                            '—',
-                                                    )}
                                                 </td>
                                                 <td className="px-3 py-2">
                                                     {patron.certificado ? (

@@ -91,6 +91,7 @@ export default function CalibracionesIndex({
     procedimientos,
     patronesReferencia,
     novedadesCalibracion,
+    unidadesMedida,
 }: Props) {
     useRecorrido(RECORRIDO_CALIBRACIONES, { pagina: true });
     const { can } = usePermissions();
@@ -527,6 +528,7 @@ export default function CalibracionesIndex({
                 procedimientos={procedimientos}
                 patronesReferencia={patronesReferencia}
                 novedadesCalibracion={novedadesCalibracion}
+                unidadesMedida={unidadesMedida}
                 iniciadoEn={iniciadoEn}
                 open={editOpen}
                 onOpenChange={setEditOpen}

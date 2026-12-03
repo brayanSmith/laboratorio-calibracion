@@ -39,6 +39,7 @@ class StoreOrdenTrabajoRequest extends FormRequest
                     'id' => (int) $id,
                     'listo_para_mantenimiento' => $listo,
                     'mantenimiento_asignado_tercero' => $tercero,
+                    'calibracion_asignado_tercero' => filter_var($equipo['calibracion_asignado_tercero'] ?? false, FILTER_VALIDATE_BOOLEAN),
                     // Solo exigen tecnico_id/novedad_id o empresa_tercero_id cuando el
                     // equipo realmente queda listo: un equipo sin marcar no debe bloquear
                     // el envío solo porque le falten esos campos.
@@ -80,6 +81,14 @@ class StoreOrdenTrabajoRequest extends FormRequest
             'equipos_listos.*.mantenimiento_asignado_tercero' => [
                 'boolean',
                 Rule::when(! $this->user()->can(TenantPermission::MantenimientosTerceros->value), 'declined'),
+            ],
+            // La calibración solo se asigna a tercero desde aquí junto con el mantenimiento: el
+            // mismo laboratorio entrega ambos certificados y, al finalizar el mantenimiento, el
+            // equipo pasa directo a su calibración de tercero (ver ServicioTerceroController::finalizar()).
+            'equipos_listos.*.calibracion_asignado_tercero' => [
+                'boolean',
+                'declined_if:equipos_listos.*.mantenimiento_asignado_tercero,false',
+                Rule::when(! $this->user()->can(TenantPermission::CalibracionesTerceros->value), 'declined'),
             ],
 
             // Si queda listo y NO se asigna a un tercero, lo hace un técnico propio: exige

@@ -8,15 +8,18 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\VersionDocumento;
 use App\Modules\AlcancesMedicion\Models\DetalleMedicionAlcance;
+use App\Modules\AlcancesMedicion\Models\MedicionAlcance;
 use App\Modules\Calibraciones\Actions\GenerarCertificadoCalibracion;
 use App\Modules\Calibraciones\Actions\GraficoErrorCalibracion;
 use App\Modules\Calibraciones\Models\Calibracion;
 use App\Modules\Calibraciones\Models\DetalleMedicionCalibracion;
 use App\Modules\Catalogos\Models\Bahia;
 use App\Modules\Catalogos\Models\Novedad;
+use App\Modules\Catalogos\Models\TipoMagnitud;
 use App\Modules\Catalogos\Models\UnidadMedida;
 use App\Modules\Despachos\Models\Despacho;
 use App\Modules\Equipos\Models\Equipo;
+use App\Modules\Equipos\Models\EquipoEspecificacionTecnica;
 use App\Modules\OrdenesTrabajo\Models\OrdenTrabajo;
 use App\Modules\OrdenesTrabajo\Models\TiempoServicio;
 use App\Modules\ServiciosTerceros\Models\EmpresaTercero;
@@ -59,7 +62,7 @@ function crearCalibracion(Bahia $bahia, array $overrides = [], string $codigo = 
 }
 
 /** Detalle de resultados ya creado al agendar (ver
- * OrdenTrabajoController::crearDetallesMedicionCalibracion()), listo para completarse. */
+ * CrearDetallesMedicionCalibracion), listo para completarse. */
 function crearDetalleMedicion(Calibracion $calibracion, array $overrides = []): DetalleMedicionCalibracion
 {
     return DetalleMedicionCalibracion::create([
@@ -1134,6 +1137,8 @@ test('la trazabilidad solo acepta equipos patron de referencia del tenant', func
 
 test('el certificado lista los patrones con el enlace a su certificado inicial si aun no tienen otro', function () {
     $patron = crearPatronReferencia($this->tenant, 'PAT-INI');
+    // El ID es el código del equipo aunque tenga N° de activo.
+    $patron->update(['ficha_tecnica' => ['numero_activo' => 'ACT-777']]);
     crearProgramacion($patron, ['tipo_servicio' => 'CALIBRACION', 'intervalo_servicio' => 12, 'intervalo_unidad' => 'MESES']);
     $inicial = $patron->registrarPatronInicial([
         'pdf' => UploadedFile::fake()->create('certificado.pdf', 100, 'application/pdf'),
@@ -1149,9 +1154,9 @@ test('el certificado lista los patrones con el enlace a su certificado inicial s
 
     expect($datos['trazabilidad'])->toHaveCount(2)
         ->and($datos['trazabilidad'][0])->toMatchArray([
-            'descripcion' => $patron->refresh()->codigo_nombre,
+            'id' => 'PAT-INI',
+            'descripcion' => $patron->refresh()->tipoEquipo->nombre,
             'serie' => 'SN-PAT-INI',
-            'vencimiento' => '2027-05-10',
             'certificado' => [
                 'numero' => 'CERT-INICIAL',
                 'url' => URL::signedRoute('etiqueta.servicio-tercero.documento', ['servicio' => $inicial->id]),
@@ -1214,9 +1219,117 @@ test('los patrones de referencia para la trazabilidad traen sus datos y su certi
                 'certificado' => [
                     'numero' => 'CERT-DAT',
                     'url' => URL::signedRoute('etiqueta.servicio-tercero.documento', ['servicio' => $inicial->id]),
-                    'vencimiento' => '2026-09-01',
                 ],
             ])
             ->where('patronesReferencia.1.id', $sinCertificado->id)
             ->where('patronesReferencia.1.certificado', null));
+});
+
+test('el certificado del patron en la trazabilidad es el de calibracion aunque el tercero haya entregado uno de mantenimiento mas reciente', function () {
+    $patron = crearPatronReferencia($this->tenant, 'PAT-TER');
+    $empresa = EmpresaTercero::factory()->create(['tenant_id' => $this->tenant->id]);
+    $servicio = fn (string $tipo, string $numero, string $fecha) => ServicioTercero::create([
+        'equipo_id' => $patron->id,
+        'tipo_servicio' => $tipo,
+        'empresa_tercero_id' => $empresa->id,
+        'numero_certificado' => $numero,
+        'fecha_servicio' => $fecha,
+        'pdf_servicio' => "servicios-terceros/{$numero}.pdf",
+        'estado_servicio' => 'FINALIZADO',
+        'estado_final_equipo' => 'APROBADO',
+        'tenant_id' => $this->tenant->id,
+    ]);
+    $calibracion = $servicio('CALIBRACION', 'CERT-CAL', '2026-03-01');
+    $servicio('MANTENIMIENTO', 'CERT-MANT', '2026-03-10');
+
+    $this->actingAs($this->admin)
+        ->get(route('calibraciones.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('patronesReferencia.0.certificado', [
+                'numero' => 'CERT-CAL',
+                'url' => URL::signedRoute('etiqueta.servicio-tercero.documento', ['servicio' => $calibracion->id]),
+            ]));
+});
+
+/** Le da al equipo de la calibración una especificación técnica con ese alcance de indicación. */
+function especificarEquipoDeCalibracion(Calibracion $calibracion, string $alcanceIndicacion, string $precision = '±0.5'): EquipoEspecificacionTecnica
+{
+    $equipo = $calibracion->ordenTrabajo->equipoProgramacion->equipo;
+
+    return EquipoEspecificacionTecnica::create([
+        'equipo_id' => $equipo->id,
+        'tipo_magnitud_id' => TipoMagnitud::factory()->for($calibracion->tenant)->create()->id,
+        'unidad_medida_id' => UnidadMedida::factory()->create(['tenant_id' => $calibracion->tenant_id])->id,
+        'alcance_indicacion' => $alcanceIndicacion,
+        'precision' => $precision,
+        'resolucion' => '0.1',
+        'tenant_id' => $calibracion->tenant_id,
+    ]);
+}
+
+test('indica si el equipo de cada calibracion ya tiene alcance de medicion', function () {
+    $calibracion = crearCalibracion($this->bahia);
+    $especificacion = especificarEquipoDeCalibracion($calibracion, '0 a 100bar', '±1%');
+    $equipo = $calibracion->ordenTrabajo->equipoProgramacion->equipo;
+    $sinEspecificacion = crearCalibracion($this->bahia, [], 'EQ-6002');
+
+    $this->actingAs($this->admin)
+        ->get(route('calibraciones.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('calibraciones.1.alcance_medicion', [
+                'tipo_equipo_id' => $equipo->tipo_equipo_id,
+                'modelo' => $equipo->modelo,
+                'alcance_indicacion' => '0 a 100bar',
+                'precision' => '±1%',
+                'unidad_medida_id' => $especificacion->unidad_medida_id,
+                'registrado' => false,
+            ])
+            ->where('calibraciones.0.id', $sinEspecificacion->id)
+            ->where('calibraciones.0.alcance_medicion', null)
+            ->has('unidadesMedida'));
+
+    MedicionAlcance::create([
+        'tipo_equipo_id' => $equipo->tipo_equipo_id,
+        'modelo' => $equipo->modelo,
+        'alcance_indicacion' => '0 a 100bar',
+        'tenant_id' => $this->tenant->id,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('calibraciones.index'))
+        ->assertInertia(fn ($page) => $page->where('calibraciones.1.alcance_medicion.registrado', true));
+});
+
+test('al crear el alcance de medicion desde la calibracion se crean sus filas de resultados', function () {
+    $calibracion = crearCalibracion($this->bahia);
+    especificarEquipoDeCalibracion($calibracion, '0 a 100bar');
+    $finalizada = crearCalibracion($this->bahia, ['estado_calibracion' => 'FINALIZADO'], 'EQ-6002');
+    especificarEquipoDeCalibracion($finalizada, '0 a 100bar');
+    $equipo = $calibracion->ordenTrabajo->equipoProgramacion->equipo;
+    $finalizada->ordenTrabajo->equipoProgramacion->equipo->update(['modelo' => $equipo->modelo, 'tipo_equipo_id' => $equipo->tipo_equipo_id]);
+    $unidad = UnidadMedida::factory()->create(['tenant_id' => $this->tenant->id]);
+
+    $this->actingAs($this->admin)
+        ->from(route('calibraciones.index'))
+        ->post(route('alcances-medicion.store'), [
+            'desde_equipo' => '1',
+            'precision' => '±0.5',
+            'tipo_equipo_id' => $equipo->tipo_equipo_id,
+            'modelo' => $equipo->modelo,
+            'alcance_indicacion' => '0 a 100bar',
+            'detalles' => [
+                ['unidad_medida_id' => $unidad->id, 'valor_referencia' => '50', 'emp' => '0.5', 'incertidumbre' => '0.1'],
+                ['unidad_medida_id' => $unidad->id, 'valor_referencia' => '100', 'emp' => '1', 'incertidumbre' => '0.2'],
+            ],
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('calibraciones.index'));
+
+    $filas = $calibracion->detalleMedicionCalibracion()->orderBy('id')->get();
+
+    expect($filas)->toHaveCount(2)
+        ->and($filas->first()->valor_referencia)->toBe('50.00')
+        ->and($filas->first()->emp)->toBe('0.50')
+        ->and($filas->first()->unidad_medida_id)->toBe($unidad->id)
+        ->and($finalizada->detalleMedicionCalibracion()->count())->toBe(0);
 });

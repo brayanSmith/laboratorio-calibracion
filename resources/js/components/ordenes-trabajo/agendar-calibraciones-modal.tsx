@@ -5,6 +5,7 @@ import {
     storeCalibracion,
 } from '@/actions/App/Modules/OrdenesTrabajo/Http/Controllers/OrdenTrabajoController';
 import Combobox from '@/components/combobox';
+import EquipoAgendarResumen from '@/components/ordenes-trabajo/equipo-agendar-resumen';
 import FechaProgramadaField from '@/components/ordenes-trabajo/fecha-programada-field';
 import InputError from '@/components/input-error';
 import CargandoContenido from '@/components/cargando-contenido';
@@ -155,17 +156,7 @@ function OrdenListaItem({
 
     return (
         <li className="space-y-2 px-3 py-2" data-test="orden-lista-item">
-            <div>
-                <span className="text-sm font-medium">
-                    {item.equipo.codigo} · {item.equipo.tipo_equipo.nombre} ·{' '}
-                    {item.equipo.modelo}
-                </span>
-                {item.equipo.cliente ? (
-                    <p className="text-xs text-muted-foreground">
-                        {item.equipo.cliente.nombre}
-                    </p>
-                ) : null}
-            </div>
+            <EquipoAgendarResumen equipo={item.equipo} />
 
             <div className="flex items-center gap-2">
                 <Checkbox

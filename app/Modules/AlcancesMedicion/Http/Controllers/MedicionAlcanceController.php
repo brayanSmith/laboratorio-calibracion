@@ -9,6 +9,7 @@ use App\Modules\AlcancesMedicion\Http\Requests\StoreMedicionAlcanceRequest;
 use App\Modules\AlcancesMedicion\Http\Requests\UpdateMedicionAlcanceRequest;
 use App\Modules\AlcancesMedicion\Models\DetalleMedicionAlcance;
 use App\Modules\AlcancesMedicion\Models\MedicionAlcance;
+use App\Modules\Calibraciones\Actions\CrearDetallesMedicionCalibracion;
 use App\Modules\Calibraciones\Models\DetalleMedicionCalibracion;
 use App\Modules\Catalogos\Models\TipoEquipo;
 use App\Modules\Catalogos\Models\UnidadMedida;
@@ -103,14 +104,14 @@ class MedicionAlcanceController extends Controller
     /**
      * Store a newly created alcance de medición.
      */
-    public function store(StoreMedicionAlcanceRequest $request): RedirectResponse
+    public function store(StoreMedicionAlcanceRequest $request, CrearDetallesMedicionCalibracion $crearDetalles): RedirectResponse
     {
         $tenantId = $request->user()->tenant_id;
 
         /** @var array<int, array<string, mixed>> $detalles */
         $detalles = $request->validated('detalles', []);
 
-        DB::transaction(function () use ($request, $tenantId, $detalles): void {
+        DB::transaction(function () use ($request, $tenantId, $detalles, $crearDetalles): void {
             $medicionAlcance = MedicionAlcance::create([
                 ...$request->safe()->only(['tipo_equipo_id', 'modelo', 'alcance_indicacion']),
                 'tenant_id' => $tenantId,
@@ -119,11 +120,14 @@ class MedicionAlcanceController extends Controller
             $medicionAlcance->detalleMedicionAlcance()->createMany(
                 array_map(fn (array $detalle) => ['emp' => null, 'emp_porcentaje' => null, ...$detalle, 'tenant_id' => $tenantId], $detalles),
             );
+
+            // Las calibraciones agendadas cuando aún no había alcance reciben ya sus filas de resultados.
+            $crearDetalles->paraAlcance($medicionAlcance);
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Alcance de medición creado.')]);
 
-        // Creado desde el formulario de un equipo: se vuelve a esa página para seguir con él.
+        // Creado desde el formulario de un equipo o de una calibración: se vuelve a esa página.
         if ($request->boolean('desde_equipo')) {
             return back();
         }
@@ -134,7 +138,7 @@ class MedicionAlcanceController extends Controller
     /**
      * Update the specified alcance de medición.
      */
-    public function update(UpdateMedicionAlcanceRequest $request, MedicionAlcance $medicionAlcance): RedirectResponse
+    public function update(UpdateMedicionAlcanceRequest $request, MedicionAlcance $medicionAlcance, CrearDetallesMedicionCalibracion $crearDetalles): RedirectResponse
     {
         $datos = $request->safe()->only(['tipo_equipo_id', 'modelo', 'alcance_indicacion']);
 
@@ -161,7 +165,7 @@ class MedicionAlcanceController extends Controller
             return back();
         }
 
-        DB::transaction(function () use ($medicionAlcance, $datos, $detalles, $eliminados): void {
+        DB::transaction(function () use ($medicionAlcance, $datos, $detalles, $eliminados, $crearDetalles): void {
             $medicionAlcance->update($datos);
             $eliminados->delete();
 
@@ -177,6 +181,9 @@ class MedicionAlcanceController extends Controller
                     $medicionAlcance->detalleMedicionAlcance()->whereKey($detalle['id'])->first()?->update($campos);
                 }
             }
+
+            // Las calibraciones que esperaban detalles de este alcance reciben ya sus filas.
+            $crearDetalles->paraAlcance($medicionAlcance->unsetRelation('detalleMedicionAlcance'));
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Alcance de medición actualizado.')]);

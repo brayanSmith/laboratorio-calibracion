@@ -207,14 +207,14 @@ export const RECORRIDO_EQUIPOS: Recorrido = recorridoLista({
             icono: ListChecks,
             titulo: 'Filtra con las casillas',
             descripcion:
-                'Estado y Tipo de equipo muestran la cantidad de cada opción. Marca o desmarca sus casillas y la lista se filtra al instante; la tarjeta toma el color de lo que elijas.',
+                'Estado, Tipo de equipo y Patrón de referencia muestran la cantidad de cada opción. Marca o desmarca sus casillas y la lista se filtra al instante; la tarjeta toma el color de lo que elijas.',
         },
         {
             elemento: 'tarjeta-equipos-patron-referencia',
             icono: ShieldCheck,
             titulo: 'Patrones de referencia',
             descripcion:
-                'Con Ver dejas en la lista solo los patrones. Con Ver en Cantidad de equipos vuelves a mostrarlos todos.',
+                'Marca Con patrón o Sin patrón para filtrar la lista. Con Ver en Cantidad de equipos vuelves a mostrarlos todos.',
         },
         {
             elemento: 'subir-documentacion',

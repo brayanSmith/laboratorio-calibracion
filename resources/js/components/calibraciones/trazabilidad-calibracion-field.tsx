@@ -5,7 +5,6 @@ import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { formatearFecha } from '@/lib/fechas';
 import type { PatronReferenciaOption } from '@/types';
 
 type Props = {
@@ -119,9 +118,6 @@ export default function TrazabilidadCalibracionField({
                                 N° de serie
                             </th>
                             <th className="px-3 py-2 text-left font-medium">
-                                Vence calibración
-                            </th>
-                            <th className="px-3 py-2 text-left font-medium">
                                 Certificado
                             </th>
                             <th className="px-3 py-2">
@@ -133,7 +129,7 @@ export default function TrazabilidadCalibracionField({
                         {filas.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={7}
+                                    colSpan={6}
                                     className="px-3 py-6 text-center text-muted-foreground"
                                 >
                                     Aún no agregas patrones de referencia.
@@ -165,12 +161,6 @@ export default function TrazabilidadCalibracionField({
                                     </td>
                                     <td className="px-3 py-2">
                                         {patron.numero_serie}
-                                    </td>
-                                    <td className="px-3 py-2 whitespace-nowrap">
-                                        {formatearFecha(
-                                            patron.certificado?.vencimiento,
-                                            '—',
-                                        )}
                                     </td>
                                     <td className="px-3 py-2">
                                         {patron.certificado ? (
