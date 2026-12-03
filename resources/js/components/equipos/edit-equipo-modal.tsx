@@ -1,6 +1,6 @@
 import { Form } from "@inertiajs/react";
 import { Power, PowerOff } from "lucide-react";
-import { type PropsWithChildren, useState } from "react";
+import { type PropsWithChildren, useCallback, useState } from "react";
 import EquipoController from "@/actions/App/Modules/Equipos/Http/Controllers/EquipoController";
 import CambiarEstadoEquipoModal from "@/components/equipos/cambiar-estado-equipo-modal";
 import EquipoAlcanceMedicionAviso from "@/components/equipos/equipo-alcance-medicion-aviso";
@@ -50,6 +50,15 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
     const [modelo, setModelo] = useState(equipo.modelo);
     const [alcanceIndicacion, setAlcanceIndicacion] = useState(
         equipo.equipo_especificacion_tecnica?.alcance_indicacion ?? "",
+    );
+    const [precision, setPrecision] = useState("");
+    const [unidadMedidaId, setUnidadMedidaId] = useState<string | undefined>();
+    const cambiarPrecision = useCallback(
+        (valor: string, unidad: string | undefined) => {
+            setPrecision(valor);
+            setUnidadMedidaId(unidad);
+        },
+        [],
     );
 
     const tiposSugeridos = tiposServicioDelTipoEquipo(
@@ -187,9 +196,12 @@ export default function EditEquipoModal({ equipo, options, children }: Props) {
                                             onAlcanceIndicacionChange={
                                                 setAlcanceIndicacion
                                             }
+                                            onPrecisionChange={cambiarPrecision}
                                         />
                                         <EquipoAlcanceMedicionAviso
-                                            alcances={options.alcancesMedicion}
+                                            options={options}
+                                            precision={precision}
+                                            unidadMedidaId={unidadMedidaId}
                                             tipoEquipoId={tipoEquipoId}
                                             modelo={modelo}
                                             alcanceIndicacion={

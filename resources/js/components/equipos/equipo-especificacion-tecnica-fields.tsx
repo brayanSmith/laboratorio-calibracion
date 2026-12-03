@@ -14,6 +14,11 @@ type Props = {
     required?: boolean;
     /** Avisa al padre cuando cambia el alcance de indicación (con el símbolo de la unidad). */
     onAlcanceIndicacionChange?: (alcanceIndicacion: string) => void;
+    /** Avisa al padre cuando cambian la precisión ("±0.5mm") o la unidad de medida. */
+    onPrecisionChange?: (
+        precision: string,
+        unidadMedidaId: string | undefined,
+    ) => void;
 };
 
 /**
@@ -101,6 +106,7 @@ export default function EquipoEspecificacionTecnicaFields({
     errors,
     required = false,
     onAlcanceIndicacionChange,
+    onPrecisionChange,
 }: Props) {
     const inicial = parsePrecision(especificacion?.precision);
     const [precisionNumero, setPrecisionNumero] = useState(inicial.numero);
@@ -146,6 +152,10 @@ export default function EquipoEspecificacionTecnicaFields({
     useEffect(() => {
         onAlcanceIndicacionChange?.(alcanceIndicacionValor);
     }, [alcanceIndicacionValor, onAlcanceIndicacionChange]);
+
+    useEffect(() => {
+        onPrecisionChange?.(precisionValor, unidadMedidaId);
+    }, [precisionValor, unidadMedidaId, onPrecisionChange]);
 
     const [resolucionNumero, setResolucionNumero] = useState(() =>
         parseValorConSimbolo(

@@ -1,6 +1,6 @@
 import { Form } from "@inertiajs/react";
 import type { PropsWithChildren } from "react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import EquipoController from "@/actions/App/Modules/Equipos/Http/Controllers/EquipoController";
 import EquipoAlcanceMedicionAviso from "@/components/equipos/equipo-alcance-medicion-aviso";
 import EquipoDocumentosFields from "@/components/equipos/equipo-documentos-fields";
@@ -35,6 +35,15 @@ export default function CreateEquipoModal({ options, children }: Props) {
     const [tipoEquipoId, setTipoEquipoId] = useState<string | undefined>();
     const [modelo, setModelo] = useState("");
     const [alcanceIndicacion, setAlcanceIndicacion] = useState("");
+    const [precision, setPrecision] = useState("");
+    const [unidadMedidaId, setUnidadMedidaId] = useState<string | undefined>();
+    const cambiarPrecision = useCallback(
+        (valor: string, unidad: string | undefined) => {
+            setPrecision(valor);
+            setUnidadMedidaId(unidad);
+        },
+        [],
+    );
 
     const tiposSugeridos = tiposServicioDelTipoEquipo(
         options.tipoEquipos.find((tipo) => tipo.id.toString() === tipoEquipoId)
@@ -115,9 +124,12 @@ export default function CreateEquipoModal({ options, children }: Props) {
                                     onAlcanceIndicacionChange={
                                         setAlcanceIndicacion
                                     }
+                                    onPrecisionChange={cambiarPrecision}
                                 />
                                 <EquipoAlcanceMedicionAviso
-                                    alcances={options.alcancesMedicion}
+                                    options={options}
+                                    precision={precision}
+                                    unidadMedidaId={unidadMedidaId}
                                     tipoEquipoId={tipoEquipoId}
                                     modelo={modelo}
                                     alcanceIndicacion={alcanceIndicacion}

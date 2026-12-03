@@ -10,8 +10,16 @@ import type {
     EspecificacionesAlcance,
 } from '@/types';
 
+/** Tipo de equipo, modelo y alcance de indicación con que arranca el formulario. */
+export type ValoresInicialesAlcance = Pick<
+    AlcanceMedicion,
+    'tipo_equipo_id' | 'modelo' | 'alcance_indicacion'
+>;
+
 type Props = {
     alcanceMedicion?: AlcanceMedicion;
+    /** Para un alcance nuevo ya prellenado (p. ej. desde el formulario de un equipo). */
+    valoresIniciales?: ValoresInicialesAlcance;
     tiposEquipo: AlcanceMedicionOpcion[];
     alcancesIndicacion: AlcancesIndicacionPorModelo;
     especificaciones: EspecificacionesAlcance;
@@ -23,18 +31,21 @@ type Props = {
 
 export default function AlcanceMedicionFormFields({
     alcanceMedicion,
+    valoresIniciales,
     tiposEquipo,
     alcancesIndicacion,
     especificaciones,
     onEspecificacionChange,
     errors,
 }: Props) {
+    // Lo guardado (al editar) o lo prellenado: se conserva aunque no esté en los equipos.
+    const guardado = alcanceMedicion ?? valoresIniciales;
     const [tipoEquipoId, setTipoEquipoId] = useState(
-        alcanceMedicion ? String(alcanceMedicion.tipo_equipo_id) : '',
+        guardado ? String(guardado.tipo_equipo_id) : '',
     );
-    const [modelo, setModelo] = useState(alcanceMedicion?.modelo ?? '');
+    const [modelo, setModelo] = useState(guardado?.modelo ?? '');
     const [alcanceIndicacion, setAlcanceIndicacion] = useState(
-        alcanceMedicion?.alcance_indicacion ?? '',
+        guardado?.alcance_indicacion ?? '',
     );
 
     const especificacion =
@@ -46,20 +57,20 @@ export default function AlcanceMedicionFormFields({
     }, [especificacion, onEspecificacionChange]);
 
     const esGuardado =
-        alcanceMedicion !== undefined &&
-        tipoEquipoId === String(alcanceMedicion.tipo_equipo_id);
+        guardado !== undefined &&
+        tipoEquipoId === String(guardado.tipo_equipo_id);
     const delTipo = alcancesIndicacion[tipoEquipoId] ?? {};
     // Al editar se conservan los valores guardados aunque ya no estén en los equipos.
     const modelos =
-        esGuardado && !(alcanceMedicion.modelo in delTipo)
-            ? [alcanceMedicion.modelo, ...Object.keys(delTipo)]
+        esGuardado && !(guardado.modelo in delTipo)
+            ? [guardado.modelo, ...Object.keys(delTipo)]
             : Object.keys(delTipo);
     const delModelo = delTipo[modelo] ?? [];
     const opciones =
         esGuardado &&
-        modelo === alcanceMedicion.modelo &&
-        !delModelo.includes(alcanceMedicion.alcance_indicacion)
-            ? [alcanceMedicion.alcance_indicacion, ...delModelo]
+        modelo === guardado.modelo &&
+        !delModelo.includes(guardado.alcance_indicacion)
+            ? [guardado.alcance_indicacion, ...delModelo]
             : delModelo;
 
     return (

@@ -1,33 +1,42 @@
-import { CircleAlert, CircleCheck } from 'lucide-react';
+import { CircleAlert, CircleCheck, Plus } from 'lucide-react';
+import CreateAlcanceMedicionModal from '@/components/alcances-medicion/create-alcance-medicion-modal';
+import { Button } from '@/components/ui/button';
+import { usePermissions } from '@/hooks/use-permissions';
 import { estadoAlcanceMedicion } from '@/lib/alcance-medicion-equipo';
-import type { EquipoAlcanceMedicionClave } from '@/types';
+import type { EquipoFormOptions } from '@/types';
 
 type Props = {
-    alcances: EquipoAlcanceMedicionClave[];
+    options: EquipoFormOptions;
     tipoEquipoId: string | undefined;
     modelo: string;
     alcanceIndicacion: string;
+    /** Precisión del equipo ("±0.5mm" o "±0.5%"), para los detalles del alcance. */
+    precision?: string;
+    unidadMedidaId?: string;
 };
 
 /**
  * Avisa, mientras se llena el formulario del equipo, si su tipo de equipo, modelo y
- * alcance de indicación ya tienen alcance de medición, para que quede pendiente de
- * registrar si no. No muestra nada mientras falte alguno de los tres.
+ * alcance de indicación ya tienen alcance de medición; si no, ofrece crearlo ahí mismo con
+ * esos datos ya puestos. No muestra nada mientras falte alguno de los tres.
  */
 export default function EquipoAlcanceMedicionAviso({
-    alcances,
+    options,
     tipoEquipoId,
     modelo,
     alcanceIndicacion,
+    precision = '',
+    unidadMedidaId,
 }: Props) {
+    const canCrearAlcance = usePermissions().can('alcances-medicion.crear');
     const estado = estadoAlcanceMedicion(
-        alcances,
+        options.alcancesMedicion,
         tipoEquipoId,
         modelo,
         alcanceIndicacion,
     );
 
-    if (estado === 'SIN_DATOS') {
+    if (estado === 'SIN_DATOS' || tipoEquipoId === undefined) {
         return null;
     }
 
@@ -44,15 +53,57 @@ export default function EquipoAlcanceMedicionAviso({
         );
     }
 
+    const modeloLimpio = modelo.trim();
+    const alcanceLimpio = alcanceIndicacion.trim();
+    const clave = `${tipoEquipoId}|${modeloLimpio}|${alcanceLimpio}`;
+
     return (
-        <p
-            className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
+        <div
+            className="flex flex-col gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"
             data-test="equipo-alcance-medicion-aviso"
         >
-            <CircleAlert className="h-4 w-4 shrink-0" />
-            Aún no hay alcance de medición para este tipo de equipo, modelo y
-            alcance de indicación: queda pendiente de registrarlo en Alcances de
-            medición.
-        </p>
+            <p className="flex flex-1 items-center gap-2">
+                <CircleAlert className="h-4 w-4 shrink-0" />
+                Aún no hay alcance de medición para este tipo de equipo, modelo
+                y alcance de indicación: queda pendiente de registrarlo en
+                Alcances de medición.
+            </p>
+
+            {canCrearAlcance ? (
+                <CreateAlcanceMedicionModal
+                    tiposEquipo={options.tipoEquipos}
+                    alcancesIndicacion={{
+                        [tipoEquipoId]: { [modeloLimpio]: [alcanceLimpio] },
+                    }}
+                    especificaciones={
+                        precision && unidadMedidaId
+                            ? {
+                                  [clave]: {
+                                      precision,
+                                      unidad_medida_id: Number(unidadMedidaId),
+                                  },
+                              }
+                            : {}
+                    }
+                    unidadesMedida={options.unidadesMedida}
+                    valoresIniciales={{
+                        tipo_equipo_id: Number(tipoEquipoId),
+                        modelo: modeloLimpio,
+                        alcance_indicacion: alcanceLimpio,
+                    }}
+                    desdeEquipo={{ precision }}
+                >
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 border-amber-300 bg-white text-amber-800 hover:bg-amber-100 hover:text-amber-900 dark:border-amber-800 dark:bg-amber-900/40 dark:text-amber-100 dark:hover:bg-amber-900"
+                        data-test="equipo-crear-alcance-medicion"
+                    >
+                        <Plus /> Crear alcance de medición
+                    </Button>
+                </CreateAlcanceMedicionModal>
+            ) : null}
+        </div>
     );
 }

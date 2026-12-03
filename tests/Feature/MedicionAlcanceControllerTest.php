@@ -367,3 +367,45 @@ test('exige un modelo existente en los equipos del tipo de equipo', function () 
         ])
         ->assertSessionHasErrors(['modelo', 'alcance_indicacion']);
 });
+
+test('desde el formulario de un equipo crea el alcance aunque el equipo aun no este guardado y vuelve a esa pagina', function () {
+    $unidad = UnidadMedida::factory()->for($this->tenant)->create();
+
+    $this->actingAs($this->admin)
+        ->from(route('equipos.index'))
+        ->post(route('alcances-medicion.store'), [
+            'desde_equipo' => '1',
+            'precision' => '±0.5%',
+            'tipo_equipo_id' => $this->tipoEquipo->id,
+            'modelo' => 'Modelo nuevo',
+            'alcance_indicacion' => '0 a 250bar',
+            'detalles' => [
+                ['unidad_medida_id' => $unidad->id, 'valor_referencia' => '100', 'emp_porcentaje' => '0.5', 'incertidumbre' => '0.1'],
+            ],
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('equipos.index'));
+
+    $alcance = MedicionAlcance::firstOrFail();
+
+    expect($alcance->modelo)->toBe('Modelo nuevo')
+        ->and($alcance->alcance_indicacion)->toBe('0 a 250bar')
+        ->and($alcance->detalleMedicionAlcance->first()->emp_porcentaje)->toBe('0.50');
+});
+
+test('desde el formulario de un equipo no permite repetir un alcance ya registrado', function () {
+    MedicionAlcance::factory()->for($this->tenant)->create([
+        'tipo_equipo_id' => $this->tipoEquipo->id,
+        'modelo' => 'Modelo nuevo',
+        'alcance_indicacion' => '0 a 250bar',
+    ]);
+
+    $this->actingAs($this->admin)
+        ->post(route('alcances-medicion.store'), [
+            'desde_equipo' => '1',
+            'tipo_equipo_id' => $this->tipoEquipo->id,
+            'modelo' => 'Modelo nuevo',
+            'alcance_indicacion' => '0 a 250bar',
+        ])
+        ->assertSessionHasErrors('alcance_indicacion');
+});

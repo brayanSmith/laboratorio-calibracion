@@ -26,12 +26,16 @@ class StoreMedicionAlcanceRequest extends FormRequest
     public function rules(): array
     {
         $tenantId = $this->user()->tenant_id;
-        $porcentaje = MedicionAlcance::simboloPrecision(
-            $tenantId,
-            $this->input('tipo_equipo_id'),
-            $this->input('modelo'),
-            $this->input('alcance_indicacion'),
-        ) === '%';
+        $desdeEquipo = $this->boolean('desde_equipo');
+        // Desde el formulario del equipo la precisión llega con él: puede que aún no esté guardado.
+        $porcentaje = $desdeEquipo && $this->filled('precision')
+            ? str_ends_with((string) $this->input('precision'), '%')
+            : MedicionAlcance::simboloPrecision(
+                $tenantId,
+                $this->input('tipo_equipo_id'),
+                $this->input('modelo'),
+                $this->input('alcance_indicacion'),
+            ) === '%';
 
         return [
             'tipo_equipo_id' => [
@@ -45,23 +49,23 @@ class StoreMedicionAlcanceRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::exists('equipos', 'modelo')
+                Rule::when(! $desdeEquipo, [Rule::exists('equipos', 'modelo')
                     ->where('tenant_id', $tenantId)
                     ->where('tipo_equipo_id', $this->input('tipo_equipo_id'))
-                    ->whereNull('deleted_at'),
+                    ->whereNull('deleted_at')]),
             ],
             'alcance_indicacion' => [
                 'required',
                 'string',
                 'max:255',
-                Rule::exists('equipo_especificacion_tecnicas', 'alcance_indicacion')
+                Rule::when(! $desdeEquipo, [Rule::exists('equipo_especificacion_tecnicas', 'alcance_indicacion')
                     ->where('tenant_id', $tenantId)
                     ->whereNull('deleted_at')
                     ->whereIn('equipo_id', fn ($query) => $query->select('id')
                         ->from('equipos')
                         ->where('tipo_equipo_id', $this->input('tipo_equipo_id'))
                         ->where('modelo', $this->input('modelo'))
-                        ->whereNull('deleted_at')),
+                        ->whereNull('deleted_at'))]),
                 Rule::unique('medicion_alcances', 'alcance_indicacion')
                     ->where('tenant_id', $tenantId)
                     ->where('tipo_equipo_id', $this->input('tipo_equipo_id'))

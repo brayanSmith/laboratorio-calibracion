@@ -4,6 +4,7 @@ import type { PropsWithChildren } from 'react';
 import { useState } from 'react';
 import MedicionAlcanceController from '@/actions/App/Modules/AlcancesMedicion/Http/Controllers/MedicionAlcanceController';
 import AlcanceMedicionFormFields from '@/components/alcances-medicion/alcance-medicion-form-fields';
+import type { ValoresInicialesAlcance } from '@/components/alcances-medicion/alcance-medicion-form-fields';
 import DetallesAlcanceTabla from '@/components/alcances-medicion/detalles-alcance-tabla';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +30,13 @@ type Props = PropsWithChildren<{
     alcancesIndicacion: AlcancesIndicacionPorModelo;
     especificaciones: EspecificacionesAlcance;
     unidadesMedida: AlcanceMedicionUnidadOpcion[];
+    /** Tipo de equipo, modelo y alcance de indicación ya elegidos. */
+    valoresIniciales?: ValoresInicialesAlcance;
+    /**
+     * Abierta desde el formulario de un equipo: se queda en esa página sin perder lo que
+     * se lleva llenado, y manda la precisión del equipo (puede que aún no esté guardado).
+     */
+    desdeEquipo?: { precision: string };
 }>;
 
 export default function CreateAlcanceMedicionModal({
@@ -36,6 +44,8 @@ export default function CreateAlcanceMedicionModal({
     alcancesIndicacion,
     especificaciones,
     unidadesMedida,
+    valoresIniciales,
+    desdeEquipo,
     children,
 }: Props) {
     const [open, setOpen] = useState(false);
@@ -58,11 +68,16 @@ export default function CreateAlcanceMedicionModal({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+            <DialogContent
+                className="max-h-[85vh] overflow-y-auto sm:max-w-4xl"
+                // Dentro del formulario de un equipo el envío no debe subir hasta él por el portal.
+                onSubmit={(event) => event.stopPropagation()}
+            >
                 <Form
                     key={String(open)}
                     {...MedicionAlcanceController.store.form()}
                     className="space-y-6"
+                    options={{ preserveScroll: desdeEquipo !== undefined }}
                     onSuccess={() => handleOpenChange(false)}
                 >
                     {({ errors, processing }) => (
@@ -77,7 +92,23 @@ export default function CreateAlcanceMedicionModal({
                                 </DialogDescription>
                             </DialogHeader>
 
+                            {desdeEquipo ? (
+                                <>
+                                    <input
+                                        type="hidden"
+                                        name="desde_equipo"
+                                        value="1"
+                                    />
+                                    <input
+                                        type="hidden"
+                                        name="precision"
+                                        value={desdeEquipo.precision}
+                                    />
+                                </>
+                            ) : null}
+
                             <AlcanceMedicionFormFields
+                                valoresIniciales={valoresIniciales}
                                 tiposEquipo={tiposEquipo}
                                 alcancesIndicacion={alcancesIndicacion}
                                 especificaciones={especificaciones}

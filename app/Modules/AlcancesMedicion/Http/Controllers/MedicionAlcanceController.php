@@ -123,6 +123,11 @@ class MedicionAlcanceController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Alcance de medición creado.')]);
 
+        // Creado desde el formulario de un equipo: se vuelve a esa página para seguir con él.
+        if ($request->boolean('desde_equipo')) {
+            return back();
+        }
+
         return to_route('alcances-medicion.index');
     }
 
