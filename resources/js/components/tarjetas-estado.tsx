@@ -50,6 +50,14 @@ const TONOS = {
         casilla:
             'data-[state=checked]:border-red-600 data-[state=checked]:bg-red-600 data-[state=checked]:text-white',
     },
+    zinc: {
+        tarjeta:
+            'border-zinc-200 bg-zinc-100 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-200',
+        boton: 'bg-zinc-600 text-white hover:bg-zinc-700',
+        anillo: 'ring-zinc-500',
+        casilla:
+            'data-[state=checked]:border-zinc-600 data-[state=checked]:bg-zinc-600 data-[state=checked]:text-white',
+    },
     violet: {
         tarjeta:
             'border-violet-200 bg-violet-100 text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200',
@@ -81,6 +89,8 @@ export type TarjetaEstado = {
         opciones: {
             valor: string;
             etiqueta: string;
+            /** Qué significa la opción: se muestra al pasar el cursor por su etiqueta. */
+            descripcion?: string;
             cantidad: number;
             /** Color que toma la tarjeta cuando esta es la única opción marcada. */
             tono?: keyof typeof TONOS;
@@ -170,6 +180,7 @@ function ListaTarjeta({
                         <label
                             htmlFor={idCasilla}
                             className="flex-1 cursor-pointer truncate"
+                            title={opcion.descripcion}
                         >
                             {opcion.etiqueta}
                         </label>

@@ -15,6 +15,8 @@ export type DetalleCompra = {
     item_nombre: string;
     cantidad_solicitada: number;
     cantidad_recibida: number | null;
+    /** Nota de ingreso con que llegó el ítem; en entregas parciales puede ser otra que la de la compra. */
+    nota_ingreso: string | null;
     fecha_estimada_entrega: string | null;
     fecha_recepcion: string | null;
     estado_item: EstadoCompra;

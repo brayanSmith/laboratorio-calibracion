@@ -184,12 +184,42 @@ export default function EquiposTabla({
                         ),
                     },
                 ),
-                columnHelper.accessor((row) => row.cliente?.nombre ?? '', {
-                    id: 'cliente',
-                    header: 'Cliente',
-                    meta: { icono: Building2 },
-                    cell: (info) => info.getValue() || '—',
-                }),
+                // El cliente arriba y, debajo, de quién es el equipo: los patrones de
+                // referencia son del laboratorio; el resto, del cliente.
+                columnHelper.accessor(
+                    (row) =>
+                        [
+                            row.cliente?.nombre,
+                            row.patron_referencia ? 'Laboratorio' : 'Cliente',
+                        ]
+                            .filter(Boolean)
+                            .join(' '),
+                    {
+                        id: 'cliente',
+                        header: 'Propiedad',
+                        meta: { icono: Building2 },
+                        cell: ({ row }) => (
+                            <div>
+                                <span>
+                                    {row.original.cliente?.nombre || '—'}
+                                </span>
+                                {/* Del tamaño de "Tipo A/B" (columna Equipo) y con los colores de Estado: azul si es del laboratorio, gris si es del cliente. */}
+                                <span
+                                    className={`mt-1 block w-fit rounded border px-1.5 text-[10px] leading-4 font-semibold whitespace-nowrap ${
+                                        row.original.patron_referencia
+                                            ? BADGE_EQUIPO_ACTIVO
+                                            : BADGE_EQUIPO_INACTIVO
+                                    }`}
+                                    data-test="equipo-propiedad"
+                                >
+                                    {row.original.patron_referencia
+                                        ? 'Laboratorio'
+                                        : 'Cliente'}
+                                </span>
+                            </div>
+                        ),
+                    },
+                ),
                 columnHelper.accessor((row) => row.criticidad ?? 'NINGUNA', {
                     id: 'criticidad',
                     header: 'Criticidad',

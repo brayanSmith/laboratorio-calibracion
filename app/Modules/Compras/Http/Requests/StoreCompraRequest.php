@@ -70,6 +70,7 @@ class StoreCompraRequest extends FormRequest
             'detalles.*.cantidad_solicitada' => 'cantidad solicitada',
             'detalles.*.fecha_estimada_entrega' => 'fecha estimada de entrega',
             'detalles.*.cantidad_recibida' => 'cantidad recibida',
+            'detalles.*.nota_ingreso' => 'nota de ingreso del ítem',
             'detalles.*.fecha_recepcion' => 'fecha de recepción',
         ];
     }
@@ -90,6 +91,8 @@ class StoreCompraRequest extends FormRequest
             'fecha_recepcion.prohibited' => 'Registra primero la nota de ingreso.',
             'detalles.*.cantidad_recibida.prohibited' => 'Registra primero la nota de ingreso para recibir ítems.',
             'detalles.*.fecha_recepcion.prohibited' => 'Registra primero la nota de ingreso para recibir ítems.',
+            'detalles.*.nota_ingreso.prohibited' => 'Registra primero la nota de ingreso de la compra.',
+            'detalles.*.nota_ingreso.required_with' => 'Indica la nota de ingreso con la que llegó el ítem.',
             'detalles.*.cantidad_recibida.lte' => 'La cantidad recibida no puede ser mayor a la solicitada.',
             'detalles.*.item_id.distinct' => 'Este ítem ya está en la compra.',
         ];

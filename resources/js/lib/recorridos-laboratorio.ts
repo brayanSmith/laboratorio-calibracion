@@ -200,21 +200,21 @@ export const RECORRIDO_EQUIPOS: Recorrido = recorridoLista({
             icono: LayoutGrid,
             titulo: 'Resumen de equipos',
             descripcion:
-                'Cuántos equipos hay en total, por estado, por tipo y cuántos son patrón de referencia.',
+                'Cuántos equipos son de clientes y cuántos del laboratorio (patrones de referencia), por estado y por tipo.',
         },
         {
-            elemento: 'tarjeta-equipos-estado',
+            elemento: 'tarjeta-equipos-tipo',
             icono: ListChecks,
             titulo: 'Filtra con las casillas',
             descripcion:
-                'Estado, Tipo de equipo y Patrón de referencia muestran la cantidad de cada opción. Marca o desmarca sus casillas y la lista se filtra al instante; la tarjeta toma el color de lo que elijas.',
+                'Tipo de equipo muestra la cantidad de cada opción. Marca o desmarca sus casillas y la lista se filtra al instante; la tarjeta toma el color de lo que elijas.',
         },
         {
-            elemento: 'tarjeta-equipos-patron-referencia',
+            elemento: 'tarjeta-equipos-laboratorio',
             icono: ShieldCheck,
-            titulo: 'Patrones de referencia',
+            titulo: 'Equipos clientes y del laboratorio',
             descripcion:
-                'Marca Con patrón o Sin patrón para filtrar la lista. Con Ver en Cantidad de equipos vuelves a mostrarlos todos.',
+                'Equipos clientes cuenta los que no son patrón de referencia y Equipos laboratorio, los patrones. Lo mismo con Equipos activos e inactivos. Ver filtra la lista; pulsándolo otra vez vuelves a verlos todos.',
         },
         {
             elemento: 'subir-documentacion',

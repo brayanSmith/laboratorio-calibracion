@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property int $item_id
  * @property string $cantidad_solicitada
  * @property string|null $cantidad_recibida
+ * @property string|null $nota_ingreso Nota de ingreso con la que llegó el ítem (puede variar en entregas parciales)
  * @property Carbon|null $fecha_estimada_entrega
  * @property Carbon|null $fecha_recepcion
  * @property EstadoCompra $estado_item Se calcula al guardar (ver calcularEstado())
@@ -41,6 +42,7 @@ use Illuminate\Support\Carbon;
     'item_id',
     'cantidad_solicitada',
     'cantidad_recibida',
+    'nota_ingreso',
     'fecha_estimada_entrega',
     'fecha_recepcion',
     'estado_item',

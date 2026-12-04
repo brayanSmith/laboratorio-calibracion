@@ -1,5 +1,13 @@
 import { Head } from '@inertiajs/react';
-import { Boxes, FileUp, Plus, Power, Ruler, ShieldCheck } from 'lucide-react';
+import {
+    Building2,
+    FileUp,
+    Plus,
+    Power,
+    PowerOff,
+    Ruler,
+    ShieldCheck,
+} from 'lucide-react';
 import { useState } from 'react';
 import CreateEquipoModal from '@/components/equipos/create-equipo-modal';
 import EquiposTabla from '@/components/equipos/equipos-tabla';
@@ -26,47 +34,42 @@ export default function EquiposIndex({ equipos, options }: Props) {
     useRecorrido(RECORRIDO_EQUIPOS, { pagina: true });
     const { can } = usePermissions();
     const [tarjetaActiva, setTarjetaActiva] = useState<string | null>(null);
-    // Activos/inactivos, tipo A/B y con/sin patrón van cada uno en una sola tarjeta, como
-    // una lista con la cantidad de cada opción; las casillas marcadas son las que filtran.
-    const [estados, setEstados] = useState(['ACTIVOS', 'INACTIVOS']);
+    // Tipo A/B va en una sola tarjeta, como una lista con la cantidad de cada opción; las
+    // casillas marcadas son las que filtran.
     const [tipos, setTipos] = useState(['A', 'B']);
-    const [patrones, setPatrones] = useState(['CON_PATRON', 'SIN_PATRON']);
     const contar = (cumple: (equipo: Equipo) => boolean) =>
         equipos.filter(cumple).length;
 
     const definiciones: Omit<TarjetaEquipos, 'valor' | 'filtros'>[] = [
+        // Los equipos de los clientes son los que no son patrón de referencia; los del
+        // laboratorio, los patrones.
         {
-            id: 'equipos-todos',
-            titulo: 'Cantidad de equipos',
-            icono: Boxes,
+            id: 'equipos-clientes',
+            titulo: 'Equipos clientes',
+            icono: Building2,
             tono: 'sky',
-            cumple: () => true,
+            cumple: (equipo) => !equipo.patron_referencia,
         },
         {
-            id: 'equipos-estado',
-            titulo: 'Estado',
+            id: 'equipos-laboratorio',
+            titulo: 'Equipos laboratorio',
+            icono: ShieldCheck,
+            tono: 'violet',
+            cumple: (equipo) => equipo.patron_referencia,
+        },
+        {
+            id: 'equipos-activos',
+            titulo: 'Equipos activos',
             icono: Power,
             tono: 'emerald',
-            cumple: (equipo) =>
-                estados.includes(equipo.activo ? 'ACTIVOS' : 'INACTIVOS'),
-            lista: {
-                opciones: [
-                    {
-                        valor: 'ACTIVOS',
-                        etiqueta: 'Activos',
-                        tono: 'emerald',
-                        cantidad: contar((equipo) => equipo.activo),
-                    },
-                    {
-                        valor: 'INACTIVOS',
-                        etiqueta: 'Inactivos',
-                        tono: 'red',
-                        cantidad: contar((equipo) => !equipo.activo),
-                    },
-                ],
-                marcadas: estados,
-                onCambiar: setEstados,
-            },
+            cumple: (equipo) => equipo.activo,
+        },
+        {
+            id: 'equipos-inactivos',
+            titulo: 'Equipos inactivos',
+            icono: PowerOff,
+            tono: 'zinc',
+            cumple: (equipo) => !equipo.activo,
         },
         {
             id: 'equipos-tipo',
@@ -79,7 +82,8 @@ export default function EquiposIndex({ equipos, options }: Props) {
                 opciones: [
                     {
                         valor: 'A',
-                        etiqueta: 'Tipo A · Mant. y calibración',
+                        etiqueta: 'Tipo A',
+                        descripcion: 'Tipo A: mantenimiento y calibración',
                         tono: 'blue',
                         cantidad: contar(
                             (equipo) =>
@@ -88,7 +92,8 @@ export default function EquiposIndex({ equipos, options }: Props) {
                     },
                     {
                         valor: 'B',
-                        etiqueta: 'Tipo B · Solo mantenimiento',
+                        etiqueta: 'Tipo B',
+                        descripcion: 'Tipo B: solo mantenimiento',
                         tono: 'amber',
                         cantidad: contar(
                             (equipo) =>
@@ -100,34 +105,6 @@ export default function EquiposIndex({ equipos, options }: Props) {
                 onCambiar: setTipos,
             },
         },
-        {
-            id: 'equipos-patron-referencia',
-            titulo: 'Patrón de referencia',
-            icono: ShieldCheck,
-            tono: 'violet',
-            cumple: (equipo) =>
-                patrones.includes(
-                    equipo.patron_referencia ? 'CON_PATRON' : 'SIN_PATRON',
-                ),
-            lista: {
-                opciones: [
-                    {
-                        valor: 'CON_PATRON',
-                        etiqueta: 'Con patrón',
-                        tono: 'violet',
-                        cantidad: contar((equipo) => equipo.patron_referencia),
-                    },
-                    {
-                        valor: 'SIN_PATRON',
-                        etiqueta: 'Sin patrón',
-                        tono: 'amber',
-                        cantidad: contar((equipo) => !equipo.patron_referencia),
-                    },
-                ],
-                marcadas: patrones,
-                onCambiar: setPatrones,
-            },
-        },
     ];
     const tarjetas: TarjetaEquipos[] = definiciones.map((tarjeta) => ({
         ...tarjeta,
@@ -135,8 +112,8 @@ export default function EquiposIndex({ equipos, options }: Props) {
         filtros: [],
     }));
 
-    // Las casillas de Estado, Tipo y Patrón filtran siempre y se combinan entre sí
-    // (con todo marcado no quitan nada).
+    // Las casillas de Tipo filtran siempre (con todo marcado no quitan nada) y se combinan
+    // con la tarjeta activa.
     const activa = tarjetas.find((tarjeta) => tarjeta.id === tarjetaActiva);
     const equiposVisibles = equipos.filter(
         (equipo) =>
@@ -151,17 +128,10 @@ export default function EquiposIndex({ equipos, options }: Props) {
             return;
         }
 
-        // "Cantidad de equipos" vuelve a mostrar todo, también las casillas.
-        if (tarjeta.id === 'equipos-todos') {
-            setEstados(['ACTIVOS', 'INACTIVOS']);
-            setTipos(['A', 'B']);
-            setPatrones(['CON_PATRON', 'SIN_PATRON']);
-            setTarjetaActiva(null);
-
-            return;
-        }
-
-        setTarjetaActiva(tarjeta.id);
+        // "Ver" en la tarjeta que ya está activa vuelve a mostrar todos los equipos.
+        setTarjetaActiva((actual) =>
+            actual === tarjeta.id ? null : tarjeta.id,
+        );
     };
 
     return (
@@ -210,9 +180,7 @@ export default function EquiposIndex({ equipos, options }: Props) {
                 />
 
                 <EquiposTabla
-                    key={[tarjetaActiva, ...estados, ...tipos, ...patrones].join(
-                        '-',
-                    )}
+                    key={[tarjetaActiva, ...tipos].join('-')}
                     equipos={equiposVisibles}
                     options={options}
                     conEliminarPorLote

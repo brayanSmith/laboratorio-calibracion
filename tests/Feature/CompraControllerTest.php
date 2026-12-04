@@ -42,10 +42,10 @@ function cabeceraParaRecibir(): array
     ];
 }
 
-/** Lo recibido de un ítem de 10 unidades solicitadas. */
-function recibido(float $cantidad, string $fecha = '2026-11-20'): array
+/** Lo recibido de un ítem de 10 unidades solicitadas, con la nota de ingreso con que llegó. */
+function recibido(float $cantidad, string $fecha = '2026-11-20', string $notaIngreso = 'NI-777'): array
 {
-    return ['cantidad_recibida' => $cantidad, 'fecha_recepcion' => $fecha];
+    return ['cantidad_recibida' => $cantidad, 'fecha_recepcion' => $fecha, 'nota_ingreso' => $notaIngreso];
 }
 
 test('crea una compra con sus items cada 10 posiciones y su fecha estimada de entrega', function () {
@@ -187,6 +187,31 @@ test('al completar una entrega parcial se actualiza la misma entrada', function 
         ->and(DetalleCompra::count())->toBe(1);
 });
 
+test('cada item guarda la nota de ingreso con la que llego', function () {
+    $otroItem = Item::factory()->for($this->tenant)->create();
+
+    $this->actingAs($this->admin)
+        ->put(route('compras.update', $this->compra), [
+            ...datosCompra($this->item, cabeceraParaRecibir(), recibido(10, '2026-11-20', 'NI-777')),
+            'detalles' => [
+                ['item_id' => $this->item->id, 'cantidad_solicitada' => 10, ...recibido(10, '2026-11-20', 'NI-777')],
+                ['item_id' => $otroItem->id, 'cantidad_solicitada' => 10, ...recibido(10, '2026-11-26', 'NI-778')],
+            ],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($this->compra->detalles()->pluck('nota_ingreso')->all())->toBe(['NI-777', 'NI-778'])
+        ->and(EntradaItem::where('item_id', $otroItem->id)->sole()->observaciones)->toContain('NI-778');
+});
+
+test('la nota de ingreso de un item que no se ha recibido no se guarda', function () {
+    $this->actingAs($this->admin)
+        ->put(route('compras.update', $this->compra), datosCompra($this->item, cabeceraParaRecibir(), ['nota_ingreso' => 'NI-777']))
+        ->assertSessionHasNoErrors();
+
+    expect(DetalleCompra::sole()->nota_ingreso)->toBeNull();
+});
+
 test('una cantidad recibida sin fecha de recepcion no cuenta como recibida', function () {
     $this->actingAs($this->admin)
         ->put(route('compras.update', $this->compra), datosCompra($this->item, cabeceraParaRecibir(), ['cantidad_recibida' => 10]))
@@ -255,6 +280,7 @@ test('al editar cada paso exige el anterior', function (array $cabecera, array $
     'nota de ingreso sin liberar la oc' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1', 'nota_ingreso' => 'NI-1'], [], 'nota_ingreso', 'Registra primero el número de OC y su fecha de liberación.'],
     'fecha de recepcion sin nota de ingreso' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1', 'fecha_recepcion' => '2026-11-20'], [], 'fecha_recepcion', 'Registra primero la nota de ingreso.'],
     'recepcion de un item sin nota de ingreso' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1'], recibido(1), 'detalles.0.cantidad_recibida', 'Registra primero la nota de ingreso para recibir ítems.'],
+    'nota de ingreso de un item sin la de la compra' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1', 'fecha_liberacion_oc' => '2026-11-05'], ['nota_ingreso' => 'NI-1'], 'detalles.0.nota_ingreso', 'Registra primero la nota de ingreso de la compra.'],
 ]);
 
 test('valida lo recibido de cada item', function (array $detalle, string $campo) {
@@ -265,7 +291,8 @@ test('valida lo recibido de cada item', function (array $detalle, string $campo)
     expect($this->compra->detalles()->count())->toBe(0);
 })->with([
     'mas de lo solicitado' => [recibido(11), 'detalles.0.cantidad_recibida'],
-    'fecha sin cantidad' => [['fecha_recepcion' => '2026-11-20'], 'detalles.0.cantidad_recibida'],
+    'fecha sin cantidad' => [['fecha_recepcion' => '2026-11-20', 'nota_ingreso' => 'NI-777'], 'detalles.0.cantidad_recibida'],
+    'fecha sin nota de ingreso del item' => [['fecha_recepcion' => '2026-11-20', 'cantidad_recibida' => 10], 'detalles.0.nota_ingreso'],
 ]);
 
 test('no acepta items de otro tenant', function () {

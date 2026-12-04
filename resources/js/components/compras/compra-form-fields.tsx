@@ -1,4 +1,4 @@
-import { CalendarCheck, Plus, Trash2 } from 'lucide-react';
+import { CalendarCheck, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Combobox from '@/components/combobox';
 import EstadoCompraBadge from '@/components/compras/estado-compra-badge';
@@ -26,6 +26,7 @@ type Fila = {
     cantidad_solicitada: string;
     fecha_estimada_entrega: string;
     cantidad_recibida: string;
+    nota_ingreso: string;
     fecha_recepcion: string;
     estado_item: EstadoCompra | null;
 };
@@ -36,6 +37,7 @@ type Columna =
     | 'solicitada'
     | 'estimada'
     | 'recibida'
+    | 'nota'
     | 'recepcion'
     | 'estado'
     | 'quitar';
@@ -47,6 +49,7 @@ const camposFila: Record<string, string> = {
     cantidad_solicitada: 'Cantidad solicitada',
     fecha_estimada_entrega: 'Fecha estimada',
     cantidad_recibida: 'Cantidad recibida',
+    nota_ingreso: 'Nota de ingreso',
     fecha_recepcion: 'Fecha de recepción',
 };
 
@@ -57,6 +60,7 @@ const anchos: Record<Columna, number> = {
     solicitada: 110,
     estimada: 130,
     recibida: 110,
+    nota: 120,
     recepcion: 130,
     estado: 140,
     quitar: 44,
@@ -67,7 +71,7 @@ const inputClassName =
 
 let siguienteClave = 0;
 
-function filaVacia(fechaEstimada = ''): Fila {
+function filaVacia(fechaEstimada = '', notaIngreso = ''): Fila {
     siguienteClave++;
 
     return {
@@ -77,6 +81,7 @@ function filaVacia(fechaEstimada = ''): Fila {
         cantidad_solicitada: '',
         fecha_estimada_entrega: fechaEstimada,
         cantidad_recibida: '',
+        nota_ingreso: notaIngreso,
         fecha_recepcion: '',
         estado_item: null,
     };
@@ -97,6 +102,8 @@ function filasIniciales(compra?: Compra | null): Fila[] {
         cantidad_recibida: String(
             detalle.cantidad_recibida ?? detalle.cantidad_solicitada,
         ),
+        // Y la nota de ingreso, la de la compra.
+        nota_ingreso: detalle.nota_ingreso ?? compra.nota_ingreso ?? '',
         fecha_recepcion: detalle.fecha_recepcion ?? '',
         estado_item: detalle.estado_item,
     }));
@@ -177,6 +184,7 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
         ...(conRecepcion
             ? [
                   { clave: 'recibida' as const, titulo: 'Cant. recibida' },
+                  { clave: 'nota' as const, titulo: 'Nota ingreso' },
                   {
                       clave: 'recepcion' as const,
                       titulo: 'Fecha recepción',
@@ -206,7 +214,7 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
     };
 
     const aplicarATodos = (
-        campo: 'fecha_estimada_entrega' | 'fecha_recepcion',
+        campo: 'fecha_estimada_entrega' | 'nota_ingreso' | 'fecha_recepcion',
         valor: string,
     ) => {
         setFilas((actuales) =>
@@ -305,6 +313,17 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                     aria-label="Cantidad recibida"
                     className={claseInput}
                     data-test="compra-cantidad-recibida"
+                />
+            ),
+            nota: (
+                <Input
+                    name={nombre('nota_ingreso')}
+                    value={fila.nota_ingreso}
+                    onChange={cambiar('nota_ingreso')}
+                    maxLength={50}
+                    aria-label="Nota de ingreso del ítem"
+                    className={claseInput}
+                    data-test="compra-nota-ingreso-item"
                 />
             ),
             recepcion: (
@@ -479,11 +498,43 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                         id="nota_ingreso"
                                         name="nota_ingreso"
                                         value={notaIngreso}
-                                        onChange={(event) =>
-                                            setNotaIngreso(event.target.value)
-                                        }
+                                        onChange={(event) => {
+                                            const nueva = event.target.value;
+                                            // Los ítems que no se han cambiado a mano
+                                            // siguen la nota de la compra.
+                                            setFilas((actuales) =>
+                                                actuales.map((fila) =>
+                                                    fila.nota_ingreso ===
+                                                    notaIngreso.trim()
+                                                        ? {
+                                                              ...fila,
+                                                              nota_ingreso:
+                                                                  nueva.trim(),
+                                                          }
+                                                        : fila,
+                                                ),
+                                            );
+                                            setNotaIngreso(nueva);
+                                        }}
                                         maxLength={50}
                                     />
+                                    <Button
+                                        type="button"
+                                        variant="link"
+                                        size="sm"
+                                        className="h-auto justify-start p-0 text-xs"
+                                        onClick={() =>
+                                            aplicarATodos(
+                                                'nota_ingreso',
+                                                notaIngreso.trim(),
+                                            )
+                                        }
+                                        disabled={notaIngreso.trim() === ''}
+                                        data-test="compra-nota-ingreso-a-todos"
+                                    >
+                                        <ListChecks className="h-3.5 w-3.5" />{' '}
+                                        Aplicar a todos los ítems
+                                    </Button>
                                     <InputError message={errors.nota_ingreso} />
                                 </div>
 
@@ -559,7 +610,7 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                         onClick={() =>
                             setFilas((actuales) => [
                                 ...actuales,
-                                filaVacia(fechaEstimada),
+                                filaVacia(fechaEstimada, notaIngreso.trim()),
                             ])
                         }
                         data-test="compra-agregar-item"
@@ -608,6 +659,9 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                             <>
                                                 <CampoTarjeta etiqueta="Cant. recibida">
                                                     {controles.recibida}
+                                                </CampoTarjeta>
+                                                <CampoTarjeta etiqueta="Nota ingreso">
+                                                    {controles.nota}
                                                 </CampoTarjeta>
                                                 <CampoTarjeta etiqueta="Fecha recepción">
                                                     {controles.recepcion}
@@ -708,6 +762,9 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                                 <>
                                                     <td className="px-1 py-1">
                                                         {controles.recibida}
+                                                    </td>
+                                                    <td className="px-1 py-1">
+                                                        {controles.nota}
                                                     </td>
                                                     <td className="px-1 py-1">
                                                         {controles.recepcion}

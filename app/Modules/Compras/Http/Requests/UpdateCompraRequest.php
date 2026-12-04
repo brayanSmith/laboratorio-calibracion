@@ -50,6 +50,15 @@ class UpdateCompraRequest extends StoreCompraRequest
                 'required_with:detalles.*.fecha_recepcion',
                 Rule::prohibitedIf($sinNotaIngreso),
             ],
+            // Con entregas parciales cada ítem puede llegar con otra nota de ingreso: la del
+            // ítem es la que vale para él (el formulario le propone la de la compra).
+            'detalles.*.nota_ingreso' => [
+                'nullable',
+                'string',
+                'max:50',
+                'required_with:detalles.*.fecha_recepcion',
+                Rule::prohibitedIf($sinNotaIngreso),
+            ],
             'detalles.*.fecha_recepcion' => [
                 'nullable',
                 'date',

@@ -130,6 +130,9 @@ export default function VerCompraModal({ compra, open, onOpenChange }: Props) {
                                                 detalle.cantidad_recibida,
                                             )}
                                         </Dato>
+                                        <Dato etiqueta="Nota de ingreso">
+                                            {detalle.nota_ingreso ?? '—'}
+                                        </Dato>
                                         <Dato etiqueta="Fecha estimada">
                                             {fecha(
                                                 detalle.fecha_estimada_entrega,
@@ -163,6 +166,9 @@ export default function VerCompraModal({ compra, open, onOpenChange }: Props) {
                                             <TituloColumna titulo="Cant. recibida" />
                                         </th>
                                         <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="Nota de ingreso" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
                                             <TituloColumna titulo="Fecha estimada" />
                                         </th>
                                         <th className="px-3 py-2 font-medium">
@@ -194,6 +200,9 @@ export default function VerCompraModal({ compra, open, onOpenChange }: Props) {
                                                 {cantidad(
                                                     detalle.cantidad_recibida,
                                                 )}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {detalle.nota_ingreso ?? '—'}
                                             </td>
                                             <td className="px-3 py-2">
                                                 {fecha(
