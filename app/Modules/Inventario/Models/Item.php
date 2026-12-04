@@ -3,6 +3,7 @@
 namespace App\Modules\Inventario\Models;
 
 use App\Models\Tenant;
+use App\Modules\Compras\Models\DetalleCompra;
 use App\Modules\Mantenimientos\Models\ItemMantenimiento;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -67,6 +68,16 @@ class Item extends Model
     public function entradas(): HasMany
     {
         return $this->hasMany(EntradaItem::class);
+    }
+
+    /**
+     * Get the compras (detalle) in which this item was requested.
+     *
+     * @return HasMany<DetalleCompra, $this>
+     */
+    public function detallesCompra(): HasMany
+    {
+        return $this->hasMany(DetalleCompra::class);
     }
 
     /**

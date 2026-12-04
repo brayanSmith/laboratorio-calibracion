@@ -3,6 +3,7 @@
 namespace App\Modules\Inventario\Models;
 
 use App\Models\Tenant;
+use App\Modules\Compras\Models\DetalleCompra;
 use Database\Factories\EntradaItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $item_id
+ * @property int|null $detalle_compra_id La entrega de un ítem de una compra que generó esta entrada
  * @property string $cantidad
  * @property string $precio_unitario
  * @property string $precio_total
@@ -27,10 +29,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  * @property-read Item $item
+ * @property-read DetalleCompra|null $detalleCompra
  * @property-read Tenant $tenant
  */
 #[Fillable([
     'item_id',
+    'detalle_compra_id',
     'cantidad',
     'precio_unitario',
     'precio_total',
@@ -54,6 +58,16 @@ class EntradaItem extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
+    }
+
+    /**
+     * Get the detalle de compra whose entrega generated this entrada, if any.
+     *
+     * @return BelongsTo<DetalleCompra, $this>
+     */
+    public function detalleCompra(): BelongsTo
+    {
+        return $this->belongsTo(DetalleCompra::class);
     }
 
     /**

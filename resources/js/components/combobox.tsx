@@ -95,13 +95,15 @@ export default function Combobox({
                         aria-expanded={open}
                         disabled={disabled || loading}
                         aria-busy={loading || undefined}
+                        // El texto elegido se parte en varias líneas si es largo, en vez de
+                        // cortarse o salirse del campo: la altura crece con él.
                         className={cn(
-                            'w-full justify-between font-normal',
+                            'h-auto min-h-9 w-full min-w-0 justify-between py-2 text-left font-normal whitespace-normal',
                             !seleccionado && 'text-muted-foreground',
                             className,
                         )}
                     >
-                        <span className="min-w-0 flex-1 truncate text-left">
+                        <span className="min-w-0 flex-1 text-left break-words">
                             {loading
                                 ? 'Cargando opciones...'
                                 : (seleccionado?.label ?? placeholder)}
@@ -145,7 +147,7 @@ export default function Combobox({
                                                     : 'opacity-0',
                                             )}
                                         />
-                                        <span className="min-w-0 flex-1 truncate">
+                                        <span className="min-w-0 flex-1 break-words">
                                             {option.label}
                                         </span>
                                         {option.insignia ? (

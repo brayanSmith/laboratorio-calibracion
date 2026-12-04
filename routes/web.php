@@ -31,6 +31,7 @@ use App\Modules\Catalogos\Http\Controllers\TipoEquipoCheckListController;
 use App\Modules\Catalogos\Http\Controllers\TipoEquipoController;
 use App\Modules\Catalogos\Http\Controllers\TipoMagnitudController;
 use App\Modules\Catalogos\Http\Controllers\UnidadMedidaController;
+use App\Modules\Compras\Http\Controllers\CompraController;
 use App\Modules\Despachos\Http\Controllers\DespachoController;
 use App\Modules\Equipos\Http\Controllers\DocumentoEquipoController;
 use App\Modules\Equipos\Http\Controllers\EquipoController;
@@ -257,6 +258,8 @@ Route::middleware(['auth', EnsureUserHasActiveTenant::class])->group(function ()
     Route::get('items/{item}/movimientos', [ItemController::class, 'movimientos'])->name('items.movimientos');
     Route::post('items/{item}/entradas', [EntradaItemController::class, 'store'])->name('items.entradas.store');
     Route::patch('entradas-item/{entradaItem}/recibir', [EntradaItemController::class, 'recibir'])->name('entradas-item.recibir');
+
+    Route::resource('compras', CompraController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::resource('empresas-terceras', EmpresaTerceroController::class)
         ->parameters(['empresas-terceras' => 'empresaTercero'])

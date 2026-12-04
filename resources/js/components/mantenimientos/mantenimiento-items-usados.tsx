@@ -306,7 +306,7 @@ export default function MantenimientoItemsUsados({
                                             options={opciones}
                                             placeholder="Selecciona un ítem"
                                             searchPlaceholder="Buscar ítem..."
-                                            className="h-7 w-full rounded-none border-0 bg-transparent p-0 text-xs shadow-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
+                                            className="h-auto min-h-7 w-full rounded-none border-0 bg-transparent p-0 text-xs shadow-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-inset"
                                         />
                                         <InputError
                                             message={

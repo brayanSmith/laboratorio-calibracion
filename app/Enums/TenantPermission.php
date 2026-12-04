@@ -115,6 +115,11 @@ enum TenantPermission: string
     case ItemsVerEntradas = 'items.ver-entradas';
     case ItemsRecibirEntradas = 'items.recibir-entradas';
 
+    case ComprasVer = 'compras.ver';
+    case ComprasCrear = 'compras.crear';
+    case ComprasEditar = 'compras.editar';
+    case ComprasEliminar = 'compras.eliminar';
+
     case EmpresasTercerasVer = 'empresas-terceras.ver';
     case EmpresasTercerasCrear = 'empresas-terceras.crear';
     case EmpresasTercerasEditar = 'empresas-terceras.editar';
@@ -273,6 +278,10 @@ enum TenantPermission: string
             self::ItemsRegistrarEntrada,
             self::ItemsVerEntradas,
             self::ItemsRecibirEntradas => 'Ítems',
+            self::ComprasVer,
+            self::ComprasCrear,
+            self::ComprasEditar,
+            self::ComprasEliminar => 'Compras',
             self::EmpresasTercerasVer,
             self::EmpresasTercerasCrear,
             self::EmpresasTercerasEditar,
@@ -461,6 +470,10 @@ enum TenantPermission: string
             self::ItemsRegistrarEntrada => 'Registrar entradas de ítems',
             self::ItemsVerEntradas => 'Ver entradas y salidas de ítems',
             self::ItemsRecibirEntradas => 'Recibir entradas pendientes de ítems',
+            self::ComprasVer => 'Ver compras',
+            self::ComprasCrear => 'Crear compras',
+            self::ComprasEditar => 'Editar compras (liberaciones, OC y recepción de ítems)',
+            self::ComprasEliminar => 'Eliminar compras sin ítems recibidos',
             self::EmpresasTercerasVer => 'Ver laboratorios terceros',
             self::EmpresasTercerasCrear => 'Crear laboratorios terceros',
             self::EmpresasTercerasEditar => 'Editar laboratorios terceros',

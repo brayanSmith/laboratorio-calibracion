@@ -14,6 +14,7 @@ import {
     LayoutGrid,
     MapPin,
     Package,
+    ShoppingCart,
     PackageCheck,
     Ruler,
     Scale,
@@ -50,6 +51,7 @@ import { index as empresasTercerasIndex } from '@/routes/empresas-terceras';
 import { index as equiposIndex } from '@/routes/equipos';
 import { index as fabricantesIndex } from '@/routes/fabricantes';
 import { index as ingresosIndex } from '@/routes/ingresos';
+import { index as comprasIndex } from '@/routes/compras';
 import { index as itemsIndex } from '@/routes/items';
 import { index as mantenimientosIndex } from '@/routes/mantenimientos';
 import { dashboard as platformDashboard } from '@/routes/plataforma';
@@ -289,6 +291,15 @@ export function AppSidebar() {
                                     title: 'Ítems',
                                     href: itemsIndex(),
                                     icon: Package,
+                                },
+                            ]
+                          : []),
+                      ...(can('compras.ver')
+                          ? [
+                                {
+                                    title: 'Compras',
+                                    href: comprasIndex(),
+                                    icon: ShoppingCart,
                                 },
                             ]
                           : []),
