@@ -1,22 +1,48 @@
 import { Head } from '@inertiajs/react';
-import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    ClipboardList,
+    Eye,
+    FileClock,
+    PackageCheck,
+    PackageMinus,
+    Pencil,
+    Plus,
+    ShoppingCart,
+    Trash2,
+    Truck,
+    Upload,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import BotonAccion from '@/components/boton-accion';
 import CreateCompraModal from '@/components/compras/create-compra-modal';
 import DeleteCompraModal from '@/components/compras/delete-compra-modal';
 import EditCompraModal from '@/components/compras/edit-compra-modal';
+import ExportarCompras from '@/components/compras/exportar-compras';
 import VerCompraModal from '@/components/compras/ver-compra-modal';
-import EstadoCompraBadge from '@/components/compras/estado-compra-badge';
+import EstadoCompraBadge, {
+    etiquetasEstadoCompra,
+} from '@/components/compras/estado-compra-badge';
 import ListaItemsCompra from '@/components/compras/lista-items-compra';
 import DataTable, {
     createDataTableColumnHelper,
 } from '@/components/data-table';
 import Heading from '@/components/heading';
+import TarjetasEstado, {
+    useFiltroPorTarjeta,
+} from '@/components/tarjetas-estado';
+import type { TarjetaEstado } from '@/components/tarjetas-estado';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
 import { mostrarFecha } from '@/lib/fechas';
+import { abrirImportacion, permisoImportacion } from '@/lib/tipos-importacion';
 import { index } from '@/routes/compras';
-import type { Compra, CompraItemOption, EstadoCompraOption } from '@/types';
+import type {
+    Compra,
+    CompraItemOption,
+    EstadoCompra,
+    EstadoCompraOption,
+} from '@/types';
 
 type Props = {
     compras: Compra[];
@@ -40,6 +66,39 @@ export default function ComprasIndex({ compras, items, estados }: Props) {
     const [viewOpen, setViewOpen] = useState(false);
     const [deletingCompra, setDeletingCompra] = useState<Compra | null>(null);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const { claveTabla, filtrosIniciales, tarjetaActiva, ver } =
+        useFiltroPorTarjeta();
+
+    const contar = (estado: EstadoCompra) =>
+        compras.filter((compra) => compra.estado_compra === estado).length;
+    /** Una tarjeta por estado, con el color de su etiqueta; "Ver" filtra la columna Estado. */
+    const tarjetaEstado = (
+        estado: EstadoCompra,
+        icono: LucideIcon,
+        tono: TarjetaEstado['tono'],
+    ): TarjetaEstado => ({
+        id: `compras-${estado.toLowerCase().replaceAll('_', '-')}`,
+        titulo: etiquetasEstadoCompra[estado],
+        valor: contar(estado),
+        icono,
+        tono,
+        filtros: [{ id: 'estado_compra', value: estado }],
+    });
+    const tarjetas: TarjetaEstado[] = [
+        {
+            id: 'compras-todas',
+            titulo: 'Todas las compras',
+            valor: compras.length,
+            icono: ShoppingCart,
+            tono: 'sky',
+            filtros: [],
+        },
+        tarjetaEstado('SOLPED_SIN_LIBERAR', FileClock, 'zinc'),
+        tarjetaEstado('OC_PENDIENTE', ClipboardList, 'amber'),
+        tarjetaEstado('ENTREGA_PENDIENTE', Truck, 'blue'),
+        tarjetaEstado('ENTREGA_PARCIAL', PackageMinus, 'orange'),
+        tarjetaEstado('ENTREGA_FINALIZADA', PackageCheck, 'emerald'),
+    ];
 
     const columns = useMemo(
         () =>
@@ -214,16 +273,36 @@ export default function ComprasIndex({ compras, items, estados }: Props) {
                         description="Sigue cada compra desde la Solped hasta la entrega; lo recibido entra al stock de los ítems"
                     />
 
-                    {can('compras.crear') ? (
-                        <CreateCompraModal items={items}>
-                            <Button data-test="compras-new-button">
-                                <Plus /> Nueva compra
+                    <div className="flex flex-wrap items-center gap-2">
+                        <ExportarCompras compras={compras} />
+                        {can(permisoImportacion('compras')) ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => abrirImportacion('compras')}
+                                data-test="compras-importar-button"
+                            >
+                                <Upload /> Importar compras
                             </Button>
-                        </CreateCompraModal>
-                    ) : null}
+                        ) : null}
+                        {can('compras.crear') ? (
+                            <CreateCompraModal items={items}>
+                                <Button data-test="compras-new-button">
+                                    <Plus /> Nueva compra
+                                </Button>
+                            </CreateCompraModal>
+                        ) : null}
+                    </div>
                 </div>
 
+                <TarjetasEstado
+                    tarjetas={tarjetas}
+                    activa={tarjetaActiva}
+                    onVer={ver}
+                />
+
                 <DataTable
+                    key={claveTabla}
+                    initialColumnFilters={filtrosIniciales}
                     data={compras}
                     columns={columns}
                     searchPlaceholder="Buscar compra..."

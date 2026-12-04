@@ -1,5 +1,6 @@
 import { useHttp } from '@inertiajs/react';
 import { Download } from 'lucide-react';
+import { useEffect } from 'react';
 import {
     encabezados,
     plantilla,
@@ -26,6 +27,8 @@ import type { ArchivoImportacion, TipoImportacion } from '@/types';
 
 type Props = {
     open: boolean;
+    /** Tipo ya elegido al abrir (ej. desde el botón Importar de Compras). */
+    tipoInicial?: TipoImportacion | null;
     onOpenChange: (open: boolean) => void;
     onLeido: (archivo: ArchivoImportacion) => void;
 };
@@ -35,7 +38,12 @@ type Props = {
  * permitido importar), el CSV, y leer sus columnas. La pestaña Resultados muestra las
  * últimas importaciones con sus errores, por si el aviso se cerró antes de verlos.
  */
-export default function SubirCsvModal({ open, onOpenChange, onLeido }: Props) {
+export default function SubirCsvModal({
+    open,
+    tipoInicial = null,
+    onOpenChange,
+    onLeido,
+}: Props) {
     const { can } = usePermissions();
     const tiposPermitidos = tiposImportacion.filter((tipo) =>
         can(permisoImportacion(tipo.value)),
@@ -48,6 +56,15 @@ export default function SubirCsvModal({ open, onOpenChange, onLeido }: Props) {
             tipo: tiposPermitidos[0]?.value ?? 'equipos',
             archivo: null,
         });
+
+    // Al abrirse desde una página, el selector arranca en el tipo de esa página.
+    useEffect(() => {
+        if (open && tipoInicial !== null) {
+            setData('tipo', tipoInicial);
+        }
+        // setData cambia en cada render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, tipoInicial]);
 
     const tipoElegido =
         tiposImportacion.find((tipo) => tipo.value === data.tipo) ??

@@ -31,6 +31,9 @@ abstract class ImportadorFila
     /** Si una fila cuyo registro ya existe lo actualiza en vez de reportarse como repetida. */
     protected bool $reemplazarExistentes = false;
 
+    /** Si una fila cuyo registro no existe lo crea en vez de omitirse (ver avisaFaltantes()). */
+    protected bool $crearFaltantes = false;
+
     public function __construct(protected readonly int $tenantId) {}
 
     /**
@@ -52,6 +55,39 @@ abstract class ImportadorFila
     public function existentes(array $valores): array
     {
         return [];
+    }
+
+    /**
+     * Si el tipo actualiza siempre los registros que ya existen y, antes de importar, avisa
+     * cuáles no existen para que el usuario elija si crearlos u omitirlos (ver faltantes()).
+     * Es lo contrario de campoExistente(), que avisa los que ya existen.
+     */
+    public static function avisaFaltantes(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Registros de las filas dadas que no existen en el tenant, como texto para mostrarlos en
+     * el aviso (ver avisaFaltantes()), sin repetir.
+     *
+     * @param  list<array<string, string|null>>  $filas  campo del sistema => valor, por fila
+     * @return list<string>
+     */
+    public function faltantes(array $filas): array
+    {
+        return [];
+    }
+
+    /**
+     * Hace que las filas de un registro que no existe lo creen en vez de omitirse (solo en
+     * los tipos que avisan los faltantes).
+     */
+    public function creandoFaltantes(bool $crear = true): static
+    {
+        $this->crearFaltantes = $crear && static::avisaFaltantes();
+
+        return $this;
     }
 
     /**

@@ -56,6 +56,11 @@ class StoreImportacionRequest extends FormRequest
             ? ['nullable', 'boolean']
             : ['prohibited'];
 
+        // Qué hacer con las filas de un registro que no existe (ver ImportacionController::faltantes()).
+        $reglas['crear_faltantes'] = $importador::avisaFaltantes()
+            ? ['nullable', 'boolean']
+            : ['prohibited'];
+
         return $reglas;
     }
 

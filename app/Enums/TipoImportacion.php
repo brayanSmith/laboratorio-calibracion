@@ -9,6 +9,7 @@ use App\Modules\Importaciones\Actions\ImportarFilaBahia;
 use App\Modules\Importaciones\Actions\ImportarFilaBahiaUsuario;
 use App\Modules\Importaciones\Actions\ImportarFilaChecklistMantenimiento;
 use App\Modules\Importaciones\Actions\ImportarFilaCliente;
+use App\Modules\Importaciones\Actions\ImportarFilaCompra;
 use App\Modules\Importaciones\Actions\ImportarFilaEmpresaTercero;
 use App\Modules\Importaciones\Actions\ImportarFilaEquipo;
 use App\Modules\Importaciones\Actions\ImportarFilaEquipoHistorico;
@@ -37,6 +38,7 @@ enum TipoImportacion: string
     case TiposEquipo = 'tipos-equipo';
     case ChecklistMantenimiento = 'checklist-mantenimiento';
     case EquipoHistoricos = 'equipo-historicos';
+    case Compras = 'compras';
 
     /**
      * Nombre en plural, para los títulos y los avisos.
@@ -57,6 +59,7 @@ enum TipoImportacion: string
             self::TiposEquipo => 'Tipos de equipo',
             self::ChecklistMantenimiento => 'Checklist de mantenimiento',
             self::EquipoHistoricos => 'Histórico de equipos',
+            self::Compras => 'Compras',
         };
     }
 
@@ -79,6 +82,7 @@ enum TipoImportacion: string
             self::TiposEquipo => ImportarFilaTipoEquipo::class,
             self::ChecklistMantenimiento => ImportarFilaChecklistMantenimiento::class,
             self::EquipoHistoricos => ImportarFilaEquipoHistorico::class,
+            self::Compras => ImportarFilaCompra::class,
         };
     }
 

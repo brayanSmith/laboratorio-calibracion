@@ -176,6 +176,7 @@ enum TenantPermission: string
     case ImportarTiposEquipo = 'importaciones.tipos-equipo';
     case ImportarChecklistMantenimiento = 'importaciones.checklist-mantenimiento';
     case ImportarEquipoHistoricos = 'importaciones.equipo-historicos';
+    case ImportarCompras = 'importaciones.compras';
 
     // Configuración del recordatorio por correo de equipos vencidos y próximos a vencer.
     case RecordatoriosVer = 'recordatorios.ver';
@@ -328,7 +329,8 @@ enum TenantPermission: string
             self::ImportarEmpresasTerceras,
             self::ImportarTiposEquipo,
             self::ImportarChecklistMantenimiento,
-            self::ImportarEquipoHistoricos => 'Importaciones',
+            self::ImportarEquipoHistoricos,
+            self::ImportarCompras => 'Importaciones',
             self::RecordatoriosVer,
             self::RecordatoriosEditar => 'Recordatorios',
             self::RolesGestionar => 'Roles',
@@ -521,6 +523,7 @@ enum TenantPermission: string
             self::ImportarTiposEquipo => 'Importar tipos de equipo',
             self::ImportarChecklistMantenimiento => 'Importar checklist de mantenimiento',
             self::ImportarEquipoHistoricos => 'Importar histórico de equipos',
+            self::ImportarCompras => 'Importar compras',
             self::RecordatoriosVer => 'Ver la configuración de recordatorios',
             self::RecordatoriosEditar => 'Configurar recordatorios y enviar una prueba',
             self::RolesGestionar => 'Gestionar roles',

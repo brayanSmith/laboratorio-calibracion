@@ -26,6 +26,14 @@ const TONOS = {
         casilla:
             'data-[state=checked]:border-amber-500 data-[state=checked]:bg-amber-500 data-[state=checked]:text-white',
     },
+    orange: {
+        tarjeta:
+            'border-orange-200 bg-orange-100 text-orange-900 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-200',
+        boton: 'bg-orange-500 text-white hover:bg-orange-600',
+        anillo: 'ring-orange-500',
+        casilla:
+            'data-[state=checked]:border-orange-500 data-[state=checked]:bg-orange-500 data-[state=checked]:text-white',
+    },
     blue: {
         tarjeta:
             'border-blue-200 bg-blue-100 text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200',
@@ -212,7 +220,13 @@ export default function TarjetasEstado({
             data-tour="tarjetas"
             className={cn(
                 'grid auto-rows-min gap-4 md:grid-cols-2',
-                tarjetas.length >= 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-4',
+                // Seis no caben en una fila mediana: dos filas de tres y, en pantallas muy
+                // anchas, una sola.
+                tarjetas.length >= 6
+                    ? 'lg:grid-cols-3 2xl:grid-cols-6'
+                    : tarjetas.length === 5
+                      ? 'xl:grid-cols-5'
+                      : 'xl:grid-cols-4',
             )}
         >
             {tarjetas.map((tarjeta) => {

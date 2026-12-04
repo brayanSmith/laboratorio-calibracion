@@ -13,8 +13,15 @@ import AvanceImportacionModal, {
 import RelacionarColumnasModal from '@/components/importaciones/relacionar-columnas-modal';
 import SubirCsvModal from '@/components/importaciones/subir-csv-modal';
 import { useMarcarImportacionLeida } from '@/hooks/use-marcar-importacion-leida';
-import { tiposImportacion } from '@/lib/tipos-importacion';
-import type { ArchivoImportacion, ResumenImportacion } from '@/types';
+import {
+    EVENTO_ABRIR_IMPORTACION,
+    tiposImportacion,
+} from '@/lib/tipos-importacion';
+import type {
+    ArchivoImportacion,
+    ResumenImportacion,
+    TipoImportacion,
+} from '@/types';
 
 /** Cada cuánto se consulta el avance de las importaciones en curso. */
 const INTERVALO_AVANCE_MS = 2000;
@@ -34,6 +41,22 @@ export default function ImportarDatos() {
     const [paso, setPaso] = useState<Paso | null>(null);
     const marcarLeida = useMarcarImportacionLeida();
     const [archivo, setArchivo] = useState<ArchivoImportacion | null>(null);
+    /** Tipo con el que una página pidió abrir la importación (ver abrirImportacion()). */
+    const [tipoInicial, setTipoInicial] = useState<TipoImportacion | null>(
+        null,
+    );
+
+    useEffect(() => {
+        const abrir = (evento: Event) => {
+            setTipoInicial((evento as CustomEvent<TipoImportacion>).detail);
+            setPaso('archivo');
+        };
+
+        window.addEventListener(EVENTO_ABRIR_IMPORTACION, abrir);
+
+        return () =>
+            window.removeEventListener(EVENTO_ABRIR_IMPORTACION, abrir);
+    }, []);
     /** Importaciones en curso que se siguen para avisar cuando terminen. */
     const [enProceso, setEnProceso] = useState<ResumenImportacion[]>([]);
     /** La que se muestra en la ventana de avance (la última iniciada o la de un aviso). */
@@ -207,7 +230,14 @@ export default function ImportarDatos() {
             />
             <SubirCsvModal
                 open={paso === 'archivo'}
-                onOpenChange={cerrarSi('archivo')}
+                tipoInicial={tipoInicial}
+                onOpenChange={(abierta) => {
+                    if (!abierta) {
+                        setTipoInicial(null);
+                    }
+
+                    cerrarSi('archivo')(abierta);
+                }}
                 onLeido={(leido) => {
                     setArchivo(leido);
                     setPaso('mapeo');

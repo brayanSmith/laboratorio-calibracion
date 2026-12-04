@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, int> $mapeo campo del sistema => índice de la columna del CSV
  * @property string|null $lote_adjuntos Lote de archivos subidos junto al CSV (ver carpetaAdjuntos())
  * @property bool $reemplazar_existentes Si las filas de un registro que ya existe lo actualizan en vez de omitirse
+ * @property bool $crear_faltantes En los tipos que avisan los faltantes (ej. compras), si las filas de un registro que no existe lo crean en vez de omitirse
  * @property string $estado
  * @property int $total_filas
  * @property int $filas_procesadas
@@ -37,7 +38,7 @@ use Illuminate\Support\Carbon;
  * @property-read Tenant $tenant
  */
 #[Fillable([
-    'tipo', 'archivo', 'nombre_original', 'delimitador', 'codificacion', 'mapeo', 'lote_adjuntos', 'reemplazar_existentes', 'estado',
+    'tipo', 'archivo', 'nombre_original', 'delimitador', 'codificacion', 'mapeo', 'lote_adjuntos', 'reemplazar_existentes', 'crear_faltantes', 'estado',
     'total_filas', 'filas_procesadas', 'filas_creadas', 'filas_actualizadas', 'filas_con_error', 'errores',
     'leida_en', 'user_id', 'tenant_id',
 ])]
@@ -141,6 +142,7 @@ class Importacion extends Model
             'tipo' => TipoImportacion::class,
             'mapeo' => 'array',
             'reemplazar_existentes' => 'boolean',
+            'crear_faltantes' => 'boolean',
             'errores' => 'array',
             'leida_en' => 'datetime',
         ];

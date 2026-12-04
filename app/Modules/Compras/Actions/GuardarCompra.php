@@ -71,7 +71,7 @@ class GuardarCompra
                 'cantidad_solicitada' => $fila['cantidad_solicitada'],
                 'fecha_estimada_entrega' => $fila['fecha_estimada_entrega'] ?? null,
                 'cantidad_recibida' => $recibido ? $fila['cantidad_recibida'] : null,
-                'nota_ingreso' => $recibido ? $fila['nota_ingreso'] : null,
+                'nota_ingreso' => $recibido ? ($fila['nota_ingreso'] ?? null) : null,
                 'fecha_recepcion' => $recibido ? $fila['fecha_recepcion'] : null,
                 'tenant_id' => $compra->tenant_id,
             ]);

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import {
     adjuntos,
     existentes as consultarExistentes,
+    faltantes as consultarFaltantes,
     store,
 } from '@/actions/App/Modules/Importaciones/Http/Controllers/ImportacionController';
 import InputError from '@/components/input-error';
@@ -60,6 +61,12 @@ type Existentes = {
     total: number;
 };
 
+/** Registros del archivo que no existen (ver ImportacionController::faltantes()). */
+type Faltantes = {
+    faltantes: string[];
+    total: number;
+};
+
 /** Archivos de la carpeta elegida que se van a subir, y cuántos se dejaron fuera. */
 type CarpetaAdjuntos = {
     nombre: string;
@@ -109,7 +116,14 @@ export default function RelacionarColumnasModal({
         nombre_original: archivo.nombre_original,
         mapeo: archivo.sugerencias,
     });
+    const consultaFaltantes = useHttp<DatosImportacion, Faltantes>({
+        tipo: archivo.tipo,
+        archivo: archivo.archivo,
+        nombre_original: archivo.nombre_original,
+        mapeo: archivo.sugerencias,
+    });
     const [existentes, setExistentes] = useState<Existentes | null>(null);
+    const [faltantes, setFaltantes] = useState<Faltantes | null>(null);
     const [carpeta, setCarpeta] = useState<CarpetaAdjuntos | null>(null);
     const [subidos, setSubidos] = useState<number | null>(null);
     const selectorCarpeta = useRef<HTMLInputElement>(null);
@@ -208,6 +222,12 @@ export default function RelacionarColumnasModal({
      * los errores.
      */
     const importar = () => {
+        if (archivo.avisa_faltantes) {
+            avisarFaltantes();
+
+            return;
+        }
+
         if (archivo.campo_existente === null) {
             void iniciarImportacion(false);
 
@@ -235,12 +255,47 @@ export default function RelacionarColumnasModal({
             .catch(() => undefined);
     };
 
+    /**
+     * Si el tipo actualiza lo que ya existe (ej. compras por Solped y Material), primero
+     * pregunta cuáles del archivo no existen; si hay, el usuario elige si crearlos u
+     * omitirlos. Si la consulta falla, se importa sin crear: esas filas se reportan.
+     */
+    const avisarFaltantes = () => {
+        consultaFaltantes.transform(() => ({ ...data }));
+        consultaFaltantes
+            .post(consultarFaltantes().url, {
+                onSuccess: (respuesta) => {
+                    if (respuesta.total > 0) {
+                        setFaltantes(respuesta);
+                    } else {
+                        void iniciarImportacion(false);
+                    }
+                },
+                onError: () => void iniciarImportacion(false),
+                onHttpException: () => void iniciarImportacion(false),
+                onNetworkError: () => {
+                    toast.error(
+                        `No se pudo iniciar la importación: ${MOTIVO_SIN_CONEXION}`,
+                    );
+                },
+            })
+            .catch(() => undefined);
+    };
+
     const elegirExistentes = (reemplazar: boolean) => {
         setExistentes(null);
         void iniciarImportacion(reemplazar);
     };
 
-    const iniciarImportacion = async (reemplazar: boolean) => {
+    const elegirFaltantes = (crear: boolean) => {
+        setFaltantes(null);
+        void iniciarImportacion(false, crear);
+    };
+
+    const iniciarImportacion = async (
+        reemplazar: boolean,
+        crearFaltantes = false,
+    ) => {
         const resultado = await subirAdjuntos();
 
         if ('motivo' in resultado) {
@@ -257,6 +312,9 @@ export default function RelacionarColumnasModal({
             lote_adjuntos: resultado.lote,
             ...(archivo.campo_existente !== null
                 ? { reemplazar_existentes: reemplazar }
+                : {}),
+            ...(archivo.avisa_faltantes
+                ? { crear_faltantes: crearFaltantes }
                 : {}),
         }));
         post(store().url, {
@@ -467,7 +525,12 @@ export default function RelacionarColumnasModal({
                     <Button
                         type="button"
                         onClick={importar}
-                        loading={processing || subiendo || consulta.processing}
+                        loading={
+                            processing ||
+                            subiendo ||
+                            consulta.processing ||
+                            consultaFaltantes.processing
+                        }
                         data-test="importar-iniciar"
                     >
                         Importar
@@ -564,6 +627,98 @@ export default function RelacionarColumnasModal({
                                 data-test="importar-reemplazar-existentes"
                             >
                                 Reemplazar existentes
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog
+                    open={faltantes !== null}
+                    onOpenChange={(abierta) => {
+                        if (!abierta) {
+                            setFaltantes(null);
+                        }
+                    }}
+                >
+                    <DialogContent
+                        className="sm:max-w-lg"
+                        data-test="importar-faltantes"
+                    >
+                        <DialogHeader>
+                            <DialogTitle>
+                                {faltantes?.total === 1
+                                    ? `Hay 1 registro de ${archivo.tipo_etiqueta.toLowerCase()} que no existe`
+                                    : `Hay ${faltantes?.total} registros de ${archivo.tipo_etiqueta.toLowerCase()} que no existen`}
+                            </DialogTitle>
+                            <DialogDescription>
+                                Estos registros del archivo no están en el
+                                sistema. ¿Deseas crearlos?
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="max-h-48 overflow-y-auto rounded-lg border bg-muted/40 p-3">
+                            <div
+                                className="flex flex-wrap gap-1.5"
+                                data-test="importar-faltantes-lista"
+                            >
+                                {faltantes?.faltantes.map((valor) => (
+                                    <span
+                                        key={valor}
+                                        className="rounded-md border bg-background px-2 py-0.5 font-mono text-xs"
+                                    >
+                                        {valor}
+                                    </span>
+                                ))}
+                            </div>
+                            {faltantes &&
+                            faltantes.total > faltantes.faltantes.length ? (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    y{' '}
+                                    {faltantes.total -
+                                        faltantes.faltantes.length}{' '}
+                                    más.
+                                </p>
+                            ) : null}
+                        </div>
+
+                        <ul className="space-y-1 text-sm text-muted-foreground">
+                            <li>
+                                <strong className="text-foreground">
+                                    Crearlos:
+                                </strong>{' '}
+                                se registran con los datos del archivo.
+                            </li>
+                            <li>
+                                <strong className="text-foreground">
+                                    Solo actualizar existentes:
+                                </strong>{' '}
+                                esas filas se omiten y se reportan. Los que ya
+                                existen se actualizan igual.
+                            </li>
+                        </ul>
+
+                        <DialogFooter className="gap-2">
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => setFaltantes(null)}
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => elegirFaltantes(false)}
+                                data-test="importar-omitir-faltantes"
+                            >
+                                Solo actualizar existentes
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={() => elegirFaltantes(true)}
+                                data-test="importar-crear-faltantes"
+                            >
+                                Crearlos
                             </Button>
                         </DialogFooter>
                     </DialogContent>

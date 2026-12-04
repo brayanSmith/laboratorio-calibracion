@@ -11,7 +11,8 @@ export type TipoImportacion =
     | 'empresas-terceras'
     | 'tipos-equipo'
     | 'checklist-mantenimiento'
-    | 'equipo-historicos';
+    | 'equipo-historicos'
+    | 'compras';
 
 export type EstadoImportacion =
     | 'PENDIENTE'
@@ -40,6 +41,8 @@ export type ArchivoImportacion = {
     campos: CampoImportacion[];
     /** Campo que identifica un registro que ya existe (ej. el código del ítem): antes de importar se elige si reemplazarlo u omitirlo. Null si los repetidos solo se omiten. */
     campo_existente: string | null;
+    /** Si el tipo actualiza lo que ya existe y, antes de importar, avisa lo que no existe para elegir si crearlo u omitirlo (ej. compras por Solped y Material). */
+    avisa_faltantes: boolean;
     sugerencias: Record<string, number | null>;
     /** Si el tipo acepta una carpeta de adjuntos (las filas los nombran), sus límites; si no, null. */
     adjuntos: ConfiguracionAdjuntos | null;

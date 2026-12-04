@@ -92,6 +92,7 @@ class ImportacionController extends Controller
             'vista_previa' => $lector->filas()->take(3)->values()->all(),
             'campos' => $importador::campos(),
             'campo_existente' => $importador::campoExistente(),
+            'avisa_faltantes' => $importador::avisaFaltantes(),
             'sugerencias' => $importador::sugerirMapeo($encabezados),
             'adjuntos' => $importador::aceptaAdjuntos() ? [
                 'extensiones' => SubirAdjuntosImportacionRequest::EXTENSIONES,
@@ -140,6 +141,7 @@ class ImportacionController extends Controller
             'mapeo' => array_map(intval(...), array_filter($request->validated('mapeo'), fn (mixed $indice): bool => $indice !== null)),
             'lote_adjuntos' => $request->validated('lote_adjuntos'),
             'reemplazar_existentes' => $request->boolean('reemplazar_existentes'),
+            'crear_faltantes' => $request->boolean('crear_faltantes'),
             'estado' => Importacion::ESTADO_PENDIENTE,
             'user_id' => $request->user()->id,
             'tenant_id' => $request->user()->tenant_id,
@@ -238,6 +240,40 @@ class ImportacionController extends Controller
         return response()->json([
             'existentes' => array_slice($existentes, 0, self::EXISTENTES_A_MOSTRAR),
             'total' => count($existentes),
+        ]);
+    }
+
+    /**
+     * Registros del CSV que no existen en el tenant (ej. compras por Solped y Material), para
+     * que el usuario elija antes de importar si se crean o se omiten. Recibe lo mismo que
+     * store(); los tipos que no avisan los faltantes nunca tienen.
+     */
+    public function faltantes(StoreImportacionRequest $request): JsonResponse
+    {
+        $importador = $request->tipo()->importador();
+
+        if (! $importador::avisaFaltantes()) {
+            return response()->json(['faltantes' => [], 'total' => 0]);
+        }
+
+        $mapeo = array_filter($request->validated('mapeo'), fn (mixed $indice): bool => $indice !== null);
+        $copia = LectorCsv::copiaTemporal($this->rutaDelArchivo($request));
+
+        try {
+            $filas = LectorCsv::detectar($copia)
+                ->filas()
+                ->map(fn (array $fila): array => array_map(fn (mixed $indice): ?string => $fila[(int) $indice] ?? null, $mapeo))
+                ->values()
+                ->all();
+        } finally {
+            @unlink($copia);
+        }
+
+        $faltantes = (new $importador($request->user()->tenant_id))->faltantes($filas);
+
+        return response()->json([
+            'faltantes' => array_slice($faltantes, 0, self::EXISTENTES_A_MOSTRAR),
+            'total' => count($faltantes),
         ]);
     }
 

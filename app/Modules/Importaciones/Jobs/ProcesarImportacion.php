@@ -62,7 +62,10 @@ class ProcesarImportacion implements ShouldQueue
 
         $importador = (new ($importacion->tipo->importador())($importacion->tenant_id))
             ->conAdjuntos($importacion->carpetaAdjuntos())
-            ->reemplazandoExistentes($importacion->reemplazar_existentes);
+            ->reemplazandoExistentes($importacion->reemplazar_existentes)
+            ->creandoFaltantes($importacion->crear_faltantes);
+        // Los tipos que avisan los faltantes siempre actualizan lo que ya existe.
+        $cuentaActualizadas = $importacion->reemplazar_existentes || $importacion->tipo->importador()::avisaFaltantes();
         $errores = $importacion->errores ?? [];
         $procesadas = $creadas = $actualizadas = $conError = 0;
 
@@ -70,7 +73,7 @@ class ProcesarImportacion implements ShouldQueue
             try {
                 $registro = $importador->importar($this->valoresSegunMapeo($valores));
                 // Algunos tipos devuelven un registro existente al que solo le asocian algo (ej. usuarios de bahías).
-                $importacion->reemplazar_existentes && ! $registro->wasRecentlyCreated ? $actualizadas++ : $creadas++;
+                $cuentaActualizadas && ! $registro->wasRecentlyCreated ? $actualizadas++ : $creadas++;
             } catch (ValidationException $excepcion) {
                 $conError++;
                 $this->agregarError($errores, $numeroFila, implode(' ', $excepcion->validator->errors()->all()));
