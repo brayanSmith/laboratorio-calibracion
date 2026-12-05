@@ -55,7 +55,7 @@ enum TipoImportacion: string
             self::Areas => 'Áreas',
             self::Bahias => 'Bahías',
             self::BahiaUsuarios => 'Usuarios de bahías',
-            self::EmpresasTerceras => 'Laboratorios terceros',
+            self::EmpresasTerceras => 'Laboratorios',
             self::TiposEquipo => 'Tipos de equipo',
             self::ChecklistMantenimiento => 'Checklist de mantenimiento',
             self::EquipoHistoricos => 'Histórico de equipos',

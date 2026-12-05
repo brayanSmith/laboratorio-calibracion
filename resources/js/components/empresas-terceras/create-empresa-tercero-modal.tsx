@@ -34,7 +34,7 @@ export default function CreateEmpresaTerceroModal({
                         <>
                             <DialogHeader>
                                 <DialogTitle>
-                                    Nuevo laboratorio tercero
+                                    Nuevo laboratorio
                                 </DialogTitle>
                                 <DialogDescription>
                                     Registra una empresa que presta servicios
@@ -56,7 +56,7 @@ export default function CreateEmpresaTerceroModal({
                                     loading={processing}
                                     data-test="empresaTercero-create-submit"
                                 >
-                                    Guardar laboratorio tercero
+                                    Guardar laboratorio
                                 </Button>
                             </DialogFooter>
                         </>

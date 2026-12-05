@@ -47,7 +47,7 @@ class ImportarFilaEmpresaTercero extends ImportadorFila
             'telefono' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
         ], [
-            'nit.unique' => 'Ya existe un laboratorio tercero con el número de documento :input.',
+            'nit.unique' => 'Ya existe un laboratorio con el número de documento :input.',
         ]);
 
         return EmpresaTercero::create([...$datos, 'tenant_id' => $this->tenantId]);

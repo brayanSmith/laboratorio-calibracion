@@ -41,7 +41,7 @@ export default function EditEmpresaTerceroModal({
                         <>
                             <DialogHeader>
                                 <DialogTitle>
-                                    Editar laboratorio tercero
+                                    Editar laboratorio
                                 </DialogTitle>
                                 <DialogDescription>
                                     Actualiza los datos de el laboratorio

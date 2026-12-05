@@ -39,10 +39,10 @@ export default function DeleteEmpresaTerceroModal({
                         <>
                             <DialogHeader>
                                 <DialogTitle>
-                                    ¿Eliminar laboratorio tercero?
+                                    ¿Eliminar laboratorio?
                                 </DialogTitle>
                                 <DialogDescription>
-                                    Esta acción eliminará el laboratorio tercero{' '}
+                                    Esta acción eliminará el laboratorio{' '}
                                     <strong>"{empresaTercero.nombre}"</strong>.
                                     Solo es posible si no tiene servicios
                                     asociados.
@@ -62,7 +62,7 @@ export default function DeleteEmpresaTerceroModal({
                                     data-test="empresaTercero-delete-confirm"
                                     loading={processing}
                                 >
-                                    Eliminar laboratorio tercero
+                                    Eliminar laboratorio
                                 </Button>
                             </DialogFooter>
                         </>

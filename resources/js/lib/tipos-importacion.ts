@@ -33,7 +33,7 @@ export const tiposImportacion: {
     { value: 'compras', label: 'Compras', ruta: '/compras' },
     {
         value: 'empresas-terceras',
-        label: 'Laboratorios terceros',
+        label: 'Laboratorios',
         ruta: '/empresas-terceras',
     },
     { value: 'fabricantes', label: 'Fabricantes', ruta: '/fabricantes' },

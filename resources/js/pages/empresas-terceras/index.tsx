@@ -100,15 +100,15 @@ export default function EmpresasTercerasIndex({ empresasTerceras }: Props) {
 
     return (
         <>
-            <Head title="Laboratorios terceros" />
+            <Head title="Laboratorios" />
 
-            <h1 className="sr-only">Laboratorios terceros</h1>
+            <h1 className="sr-only">Laboratorios</h1>
 
             <div className="flex flex-col space-y-6 p-4">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <Heading
                         variant="small"
-                        title="Laboratorios terceros"
+                        title="Laboratorios"
                         description="Administra los laboratorios externos que prestan servicios de mantenimiento o calibración"
                     />
 
@@ -118,7 +118,7 @@ export default function EmpresasTercerasIndex({ empresasTerceras }: Props) {
                                 data-test="empresas-terceras-new-button"
                                 data-tour="nuevo"
                             >
-                                <Plus /> Nuevo laboratorio tercero
+                                <Plus /> Nuevo laboratorio
                             </Button>
                         </CreateEmpresaTerceroModal>
                     ) : null}
@@ -129,14 +129,14 @@ export default function EmpresasTercerasIndex({ empresasTerceras }: Props) {
                         canDeleteLote
                             ? {
                                   url: destroyLote().url,
-                                  nombre: 'laboratorios terceros',
+                                  nombre: 'laboratorios',
                               }
                             : undefined
                     }
                     data={empresasTerceras}
                     columns={columns}
                     searchPlaceholder="Buscar laboratorio..."
-                    emptyMessage="Aún no has registrado laboratorios terceros."
+                    emptyMessage="Aún no has registrado laboratorios."
                     rowTestId="empresa-tercero-row"
                 />
             </div>
@@ -158,7 +158,7 @@ export default function EmpresasTercerasIndex({ empresasTerceras }: Props) {
 EmpresasTercerasIndex.layout = {
     breadcrumbs: [
         {
-            title: 'Laboratorios terceros',
+            title: 'Laboratorios',
             href: index(),
         },
     ],

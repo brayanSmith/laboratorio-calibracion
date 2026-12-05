@@ -401,7 +401,7 @@ export const RECORRIDO_ITEMS = recorridoCatalogo(
 );
 
 export const RECORRIDO_EMPRESAS_TERCERAS = recorridoCatalogo(
-    'Laboratorios terceros',
+    'Laboratorios',
     'Los laboratorios externos a los que se envían mantenimientos o calibraciones.',
     'un laboratorio',
 );

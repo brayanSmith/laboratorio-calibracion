@@ -214,7 +214,7 @@ test('importa tipos de equipo con mantenimiento A por defecto y empresas tercera
     ]);
 
     expect($empresas->filas_creadas)->toBe(1)
-        ->and($empresas->errores[0]['mensaje'])->toBe('Ya existe un laboratorio tercero con el número de documento 900555666.');
+        ->and($empresas->errores[0]['mensaje'])->toBe('Ya existe un laboratorio con el número de documento 900555666.');
 });
 
 test('cada tipo se importa con su propio permiso de importacion, no con el de crear', function () {

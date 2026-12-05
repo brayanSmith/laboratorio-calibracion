@@ -56,7 +56,7 @@ class EmpresaTerceroController extends Controller
             'tenant_id' => $request->user()->tenant_id,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Laboratorio tercero creado.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Laboratorio creado.')]);
 
         return to_route('empresas-terceras.index');
     }
@@ -68,7 +68,7 @@ class EmpresaTerceroController extends Controller
     {
         $empresaTercero->update($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Laboratorio tercero actualizado.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Laboratorio actualizado.')]);
 
         return to_route('empresas-terceras.index');
     }
@@ -88,7 +88,7 @@ class EmpresaTerceroController extends Controller
             return back();
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Laboratorio tercero eliminado.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Laboratorio eliminado.')]);
 
         return to_route('empresas-terceras.index');
     }
@@ -121,7 +121,7 @@ class EmpresaTerceroController extends Controller
     protected function eliminarRegistro(Model $registro): ?string
     {
         if ($registro->servicioTercero()->exists()) {
-            return __('No se puede eliminar un laboratorio tercero que tiene servicios asociados.');
+            return __('No se puede eliminar un laboratorio que tiene servicios asociados.');
         }
 
         $registro->delete();

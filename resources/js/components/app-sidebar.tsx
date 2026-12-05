@@ -265,7 +265,7 @@ export function AppSidebar() {
                       ...(can('empresas-terceras.ver')
                           ? [
                                 {
-                                    title: 'Laboratorios terceros',
+                                    title: 'Laboratorios',
                                     href: empresasTercerasIndex(),
                                     icon: Handshake,
                                 },
