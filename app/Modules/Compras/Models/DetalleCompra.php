@@ -23,6 +23,8 @@ use Illuminate\Support\Carbon;
  * @property int $item_id
  * @property string $cantidad_solicitada
  * @property string|null $cantidad_recibida
+ * @property string|null $numero_oc OC en la que quedó el ítem (los ítems de una Solped pueden ir en OC distintas)
+ * @property Carbon|null $fecha_liberacion_oc Liberación de la OC del ítem
  * @property string|null $nota_ingreso Nota de ingreso con la que llegó el ítem (puede variar en entregas parciales)
  * @property Carbon|null $fecha_estimada_entrega
  * @property Carbon|null $fecha_recepcion
@@ -42,6 +44,8 @@ use Illuminate\Support\Carbon;
     'item_id',
     'cantidad_solicitada',
     'cantidad_recibida',
+    'numero_oc',
+    'fecha_liberacion_oc',
     'nota_ingreso',
     'fecha_estimada_entrega',
     'fecha_recepcion',
@@ -128,6 +132,7 @@ class DetalleCompra extends Model
             'indice' => 'integer',
             'cantidad_solicitada' => 'decimal:2',
             'cantidad_recibida' => 'decimal:2',
+            'fecha_liberacion_oc' => 'date',
             'fecha_estimada_entrega' => 'date',
             'fecha_recepcion' => 'date',
             'estado_item' => EstadoCompra::class,

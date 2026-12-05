@@ -130,6 +130,12 @@ export default function VerCompraModal({ compra, open, onOpenChange }: Props) {
                                                 detalle.cantidad_recibida,
                                             )}
                                         </Dato>
+                                        <Dato etiqueta="Número OC">
+                                            {detalle.numero_oc ?? '—'}
+                                        </Dato>
+                                        <Dato etiqueta="Liberación OC">
+                                            {fecha(detalle.fecha_liberacion_oc)}
+                                        </Dato>
                                         <Dato etiqueta="Nota de ingreso">
                                             {detalle.nota_ingreso ?? '—'}
                                         </Dato>
@@ -166,6 +172,12 @@ export default function VerCompraModal({ compra, open, onOpenChange }: Props) {
                                             <TituloColumna titulo="Cant. recibida" />
                                         </th>
                                         <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="Número OC" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
+                                            <TituloColumna titulo="Liberación OC" />
+                                        </th>
+                                        <th className="px-3 py-2 font-medium">
                                             <TituloColumna titulo="Nota de ingreso" />
                                         </th>
                                         <th className="px-3 py-2 font-medium">
@@ -199,6 +211,14 @@ export default function VerCompraModal({ compra, open, onOpenChange }: Props) {
                                             <td className="px-3 py-2 tabular-nums">
                                                 {cantidad(
                                                     detalle.cantidad_recibida,
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {detalle.numero_oc ?? '—'}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {fecha(
+                                                    detalle.fecha_liberacion_oc,
                                                 )}
                                             </td>
                                             <td className="px-3 py-2">

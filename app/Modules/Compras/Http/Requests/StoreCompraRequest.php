@@ -70,6 +70,8 @@ class StoreCompraRequest extends FormRequest
             'detalles.*.cantidad_solicitada' => 'cantidad solicitada',
             'detalles.*.fecha_estimada_entrega' => 'fecha estimada de entrega',
             'detalles.*.cantidad_recibida' => 'cantidad recibida',
+            'detalles.*.numero_oc' => 'número de OC del ítem',
+            'detalles.*.fecha_liberacion_oc' => 'fecha de liberación de la OC del ítem',
             'detalles.*.nota_ingreso' => 'nota de ingreso del ítem',
             'detalles.*.fecha_recepcion' => 'fecha de recepción',
         ];
@@ -87,6 +89,8 @@ class StoreCompraRequest extends FormRequest
             'fecha_estimada_entrega.prohibited' => 'Registra primero la fecha de liberación de la Solped.',
             'detalles.*.fecha_estimada_entrega.prohibited' => 'Registra primero la fecha de liberación de la Solped.',
             'fecha_liberacion_oc.prohibited' => 'Registra primero el número de OC.',
+            'detalles.*.numero_oc.prohibited' => 'Registra primero el número de OC de la compra.',
+            'detalles.*.fecha_liberacion_oc.prohibited' => 'Registra primero el número de OC de la compra.',
             'nota_ingreso.prohibited' => 'Registra primero el número de OC y su fecha de liberación.',
             'fecha_recepcion.prohibited' => 'Registra primero la nota de ingreso.',
             'detalles.*.cantidad_recibida.prohibited' => 'Registra primero la nota de ingreso para recibir ítems.',

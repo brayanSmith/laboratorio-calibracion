@@ -53,6 +53,8 @@ class CompraController extends Controller
                     'item_nombre' => $detalle->item->nombre,
                     'cantidad_solicitada' => (float) $detalle->cantidad_solicitada,
                     'cantidad_recibida' => $detalle->cantidad_recibida === null ? null : (float) $detalle->cantidad_recibida,
+                    'numero_oc' => $detalle->numero_oc,
+                    'fecha_liberacion_oc' => $detalle->fecha_liberacion_oc?->toDateString(),
                     'nota_ingreso' => $detalle->nota_ingreso,
                     'fecha_estimada_entrega' => $detalle->fecha_estimada_entrega?->toDateString(),
                     'fecha_recepcion' => $detalle->fecha_recepcion?->toDateString(),

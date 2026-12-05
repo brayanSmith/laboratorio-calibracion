@@ -40,10 +40,10 @@ const COLUMNAS: ColumnaExportar<FilaExportada>[] = [
         titulo: 'Fecha liberación Solped',
         valor: ({ compra }) => fecha(compra.fecha_liberacion_solped),
     },
-    { titulo: 'Número OC', valor: ({ compra }) => compra.numero_oc },
+    { titulo: 'Número OC', valor: ({ detalle }) => detalle.numero_oc },
     {
         titulo: 'Fecha liberación OC',
-        valor: ({ compra }) => fecha(compra.fecha_liberacion_oc),
+        valor: ({ detalle }) => fecha(detalle.fecha_liberacion_oc),
     },
     {
         titulo: 'Fecha estimada entrega',

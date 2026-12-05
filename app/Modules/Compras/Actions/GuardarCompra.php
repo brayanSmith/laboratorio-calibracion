@@ -16,7 +16,7 @@ class GuardarCompra
      * parcial o finalizada) queda como una entrada del ítem, para que cuente en su stock;
      * si deja de estar recibido, su entrada se quita.
      *
-     * @param  array{solped: string, cod_solicitante: string, fecha_liberacion_solped?: ?string, numero_oc?: ?string, fecha_liberacion_oc?: ?string, nota_ingreso?: ?string, fecha_estimada_entrega?: ?string, fecha_recepcion?: ?string, detalles: list<array{id?: ?int, item_id: int, cantidad_solicitada: numeric-string|float, fecha_estimada_entrega?: ?string, cantidad_recibida?: numeric-string|float|null, nota_ingreso?: ?string, fecha_recepcion?: ?string}>}  $datos
+     * @param  array{solped: string, cod_solicitante: string, fecha_liberacion_solped?: ?string, numero_oc?: ?string, fecha_liberacion_oc?: ?string, nota_ingreso?: ?string, fecha_estimada_entrega?: ?string, fecha_recepcion?: ?string, detalles: list<array{id?: ?int, item_id: int, cantidad_solicitada: numeric-string|float, fecha_estimada_entrega?: ?string, numero_oc?: ?string, fecha_liberacion_oc?: ?string, cantidad_recibida?: numeric-string|float|null, nota_ingreso?: ?string, fecha_recepcion?: ?string}>}  $datos
      */
     public function handle(Compra $compra, array $datos, int $tenantId): Compra
     {
@@ -70,6 +70,8 @@ class GuardarCompra
                 'item_id' => $fila['item_id'],
                 'cantidad_solicitada' => $fila['cantidad_solicitada'],
                 'fecha_estimada_entrega' => $fila['fecha_estimada_entrega'] ?? null,
+                'numero_oc' => filled($compra->numero_oc) ? ($fila['numero_oc'] ?? null) : null,
+                'fecha_liberacion_oc' => filled($compra->numero_oc) ? ($fila['fecha_liberacion_oc'] ?? null) : null,
                 'cantidad_recibida' => $recibido ? $fila['cantidad_recibida'] : null,
                 'nota_ingreso' => $recibido ? ($fila['nota_ingreso'] ?? null) : null,
                 'fecha_recepcion' => $recibido ? $fila['fecha_recepcion'] : null,
@@ -115,7 +117,7 @@ class GuardarCompra
             'cantidad' => $cantidad,
             'precio_unitario' => $precioUnitario,
             'precio_total' => round($cantidad * $precioUnitario, 2),
-            'codigo_compra' => $compra->numero_oc,
+            'codigo_compra' => $detalle->numero_oc ?? $compra->numero_oc,
             'recibido' => true,
             'fecha_recibido' => $detalle->fecha_recepcion,
             'observaciones' => __('Compra Solped :solped · NI :nota', [

@@ -50,6 +50,10 @@ class UpdateCompraRequest extends StoreCompraRequest
                 'required_with:detalles.*.fecha_recepcion',
                 Rule::prohibitedIf($sinNotaIngreso),
             ],
+            // Los ítems de una Solped pueden quedar en OC distintas: la del ítem es la que
+            // vale para él (el formulario le propone la de la compra).
+            'detalles.*.numero_oc' => ['nullable', 'string', 'max:50', Rule::prohibitedIf($sinOc)],
+            'detalles.*.fecha_liberacion_oc' => ['nullable', 'date', 'before_or_equal:today', 'after_or_equal:fecha_liberacion_solped', Rule::prohibitedIf($sinOc)],
             // Con entregas parciales cada ítem puede llegar con otra nota de ingreso: la del
             // ítem es la que vale para él (el formulario le propone la de la compra).
             'detalles.*.nota_ingreso' => [

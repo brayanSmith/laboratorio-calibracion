@@ -204,6 +204,26 @@ test('cada item guarda la nota de ingreso con la que llego', function () {
         ->and(EntradaItem::where('item_id', $otroItem->id)->sole()->observaciones)->toContain('NI-778');
 });
 
+test('cada item guarda la OC en la que quedo y su liberacion', function () {
+    $otroItem = Item::factory()->for($this->tenant)->create();
+
+    $this->actingAs($this->admin)
+        ->put(route('compras.update', $this->compra), [
+            ...datosCompra($this->item, cabeceraParaRecibir()),
+            'detalles' => [
+                ['item_id' => $this->item->id, 'cantidad_solicitada' => 10, 'numero_oc' => 'OC-555', 'fecha_liberacion_oc' => '2026-11-05', ...recibido(10)],
+                ['item_id' => $otroItem->id, 'cantidad_solicitada' => 10, 'numero_oc' => 'OC-556', 'fecha_liberacion_oc' => '2026-11-08', ...recibido(10)],
+            ],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $detalles = $this->compra->detalles()->get();
+
+    expect($detalles->pluck('numero_oc')->all())->toBe(['OC-555', 'OC-556'])
+        ->and($detalles->map(fn (DetalleCompra $detalle): string => $detalle->fecha_liberacion_oc->toDateString())->all())->toBe(['2026-11-05', '2026-11-08'])
+        ->and(EntradaItem::where('item_id', $otroItem->id)->sole()->codigo_compra)->toBe('OC-556');
+});
+
 test('la nota de ingreso de un item que no se ha recibido no se guarda', function () {
     $this->actingAs($this->admin)
         ->put(route('compras.update', $this->compra), datosCompra($this->item, cabeceraParaRecibir(), ['nota_ingreso' => 'NI-777']))
@@ -280,6 +300,7 @@ test('al editar cada paso exige el anterior', function (array $cabecera, array $
     'nota de ingreso sin liberar la oc' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1', 'nota_ingreso' => 'NI-1'], [], 'nota_ingreso', 'Registra primero el número de OC y su fecha de liberación.'],
     'fecha de recepcion sin nota de ingreso' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1', 'fecha_recepcion' => '2026-11-20'], [], 'fecha_recepcion', 'Registra primero la nota de ingreso.'],
     'recepcion de un item sin nota de ingreso' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1'], recibido(1), 'detalles.0.cantidad_recibida', 'Registra primero la nota de ingreso para recibir ítems.'],
+    'oc de un item sin la de la compra' => [['fecha_liberacion_solped' => '2026-11-01'], ['numero_oc' => 'OC-1'], 'detalles.0.numero_oc', 'Registra primero el número de OC de la compra.'],
     'nota de ingreso de un item sin la de la compra' => [['fecha_liberacion_solped' => '2026-11-01', 'numero_oc' => 'OC-1', 'fecha_liberacion_oc' => '2026-11-05'], ['nota_ingreso' => 'NI-1'], 'detalles.0.nota_ingreso', 'Registra primero la nota de ingreso de la compra.'],
 ]);
 

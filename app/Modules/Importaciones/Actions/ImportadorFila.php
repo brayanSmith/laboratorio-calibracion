@@ -174,7 +174,7 @@ abstract class ImportadorFila
 
     /**
      * Sugiere, para cada campo, el índice de la columna del CSV cuyo encabezado se le parece
-     * (por clave o etiqueta), ignorando mayúsculas, tildes, espacios y signos.
+     * (por clave, etiqueta o alias), ignorando mayúsculas, tildes, espacios y signos.
      *
      * @param  list<string>  $encabezados
      * @return array<string, int|null>
@@ -187,15 +187,29 @@ abstract class ImportadorFila
             $porNormalizado[self::normalizarEncabezado($encabezado)] ??= $indice;
         }
 
+        $alias = static::alias();
         $sugerencias = [];
 
         foreach (static::campos() as $campo) {
-            $sugerencias[$campo['clave']] = $porNormalizado[self::normalizarEncabezado($campo['clave'])]
-                ?? $porNormalizado[self::normalizarEncabezado($campo['etiqueta'])]
-                ?? null;
+            $nombres = [$campo['clave'], $campo['etiqueta'], ...($alias[$campo['clave']] ?? [])];
+
+            $sugerencias[$campo['clave']] = collect($nombres)
+                ->map(fn (string $nombre): ?int => $porNormalizado[self::normalizarEncabezado($nombre)] ?? null)
+                ->first(fn (?int $indice): bool => $indice !== null);
         }
 
         return $sugerencias;
+    }
+
+    /**
+     * Otros encabezados con los que se reconoce cada campo al sugerir el mapeo, por ejemplo
+     * los nombres abreviados con que otro sistema exporta el archivo.
+     *
+     * @return array<string, list<string>> clave del campo => encabezados alternativos
+     */
+    public static function alias(): array
+    {
+        return [];
     }
 
     /**
@@ -249,11 +263,17 @@ abstract class ImportadorFila
 
     /**
      * Unifica un número con separadores de miles o decimales de Excel en uno con punto
-     * decimal: "1.250,50" => "1250.50", "1,250.50" => "1250.50", "$ 12,5" => "12.5".
+     * decimal: "1.250,50" => "1250.50", "1,250.50" => "1250.50", "$ 12,5" => "12.5". Los
+     * puntos que separan grupos de tres cifras, sin coma, son de miles: "3.000" => "3000",
+     * "1.250.000" => "1250000" (pero "0.500" y "12.5" son decimales).
      */
     protected static function numero(string $valor): string
     {
         $numero = str_replace([' ', '$'], '', $valor);
+
+        if (preg_match('/^-?[1-9]\d{0,2}(\.\d{3})+$/', $numero) === 1) {
+            return str_replace('.', '', $numero);
+        }
 
         if (str_contains($numero, '.') && str_contains($numero, ',')) {
             return strrpos($numero, ',') > strrpos($numero, '.')

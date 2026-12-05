@@ -74,6 +74,33 @@ test('relaciona solas todas las columnas del formato de compras', function () {
     expect(array_filter($datos['mapeo'], fn (?int $indice): bool => $indice === null))->toBe([]);
 });
 
+test('relaciona solas las columnas abreviadas del reporte del sistema de compras', function () {
+    $encabezados = ['SolPed', 'Material', 'Descripció', 'Cant.Solic', 'Cant.Atend', 'Fec.Lib.So', 'Numero OC', 'Fec.Lib.OC', 'Fecha Esti', 'F.Recepcio', 'Nota Ingre', 'Solicitante'];
+
+    $mapeo = $this->actingAs($this->admin)
+        ->post(route('importaciones.encabezados'), [
+            'tipo' => 'compras',
+            'archivo' => UploadedFile::fake()->createWithContent('compras.csv', implode(';', $encabezados)."\n1001;MAT-1;Repuesto;10;;;;;;;;SOL-A"),
+        ])
+        ->assertOk()
+        ->json('sugerencias');
+
+    expect($mapeo)->toBe([
+        'solped' => 0,
+        'posicion' => null,
+        'material' => 1,
+        'cantidad_solicitada' => 3,
+        'cantidad_recibida' => 4,
+        'fecha_liberacion_solped' => 5,
+        'numero_oc' => 6,
+        'fecha_liberacion_oc' => 7,
+        'fecha_estimada_entrega' => 8,
+        'fecha_recepcion' => 9,
+        'nota_ingreso' => 10,
+        'cod_solicitante' => 11,
+    ]);
+});
+
 test('antes de importar avisa las compras que no existen por solped y material', function () {
     Item::factory()->for($this->tenant)->create(['codigo' => 'MAT-2']);
 
@@ -114,6 +141,34 @@ test('actualiza el item de la compra existente y lo recibido entra al stock', fu
         ->and(EntradaItem::sole())
         ->detalle_compra_id->toBe($detalle->id)
         ->cantidad->toBe('4.00');
+});
+
+test('la OC de cada fila queda en su item y la compra conserva la suya', function () {
+    $otroItem = Item::factory()->for($this->tenant)->create(['codigo' => 'MAT-2']);
+    DetalleCompra::factory()->for($this->compra)->create(['item_id' => $otroItem->id, 'indice' => 20, 'cantidad_solicitada' => 5]);
+
+    $importacion = importarCompras($this->admin, [
+        '1001;10;MAT-1;10;;01/11/2026;OC-9;05/11/2026;;;;',
+        '1001;20;MAT-2;5;;01/11/2026;OC-10;07/11/2026;;;;',
+    ]);
+
+    $detalles = $this->compra->detalles()->get();
+
+    expect($importacion->errores)->toBe([])
+        ->and($this->compra->refresh()->numero_oc)->toBe('OC-9')
+        ->and($detalles->pluck('numero_oc')->all())->toBe(['OC-9', 'OC-10'])
+        ->and($detalles->last()->fecha_liberacion_oc->toDateString())->toBe('2026-11-07');
+});
+
+test('las cantidades con punto de miles se importan completas', function () {
+    $importacion = importarCompras($this->admin, [
+        '1001;10;MAT-1;3.000;3.000;01/11/2026;OC-9;05/11/2026;20/11/2026;18/11/2026;NI-5;',
+    ]);
+
+    expect($importacion->errores)->toBe([])
+        ->and($this->detalle->refresh())
+        ->cantidad_solicitada->toBe('3000.00')
+        ->cantidad_recibida->toBe('3000.00');
 });
 
 test('lo que la fila trae vacio conserva lo guardado', function () {

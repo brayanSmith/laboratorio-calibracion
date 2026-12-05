@@ -1,5 +1,6 @@
 import { CalendarCheck, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import ColumnResizeHandle from '@/components/column-resize-handle';
 import Combobox from '@/components/combobox';
 import EstadoCompraBadge from '@/components/compras/estado-compra-badge';
 import InputError from '@/components/input-error';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useResizableColumns } from '@/hooks/use-resizable-columns';
 import type { Compra, CompraItemOption, EstadoCompra } from '@/types';
 
 type Props = {
@@ -25,6 +27,8 @@ type Fila = {
     item_id: string;
     cantidad_solicitada: string;
     fecha_estimada_entrega: string;
+    numero_oc: string;
+    fecha_liberacion_oc: string;
     cantidad_recibida: string;
     nota_ingreso: string;
     fecha_recepcion: string;
@@ -36,6 +40,8 @@ type Columna =
     | 'item'
     | 'solicitada'
     | 'estimada'
+    | 'oc'
+    | 'liberacionOc'
     | 'recibida'
     | 'nota'
     | 'recepcion'
@@ -48,20 +54,24 @@ const camposFila: Record<string, string> = {
     item_id: 'Ítem',
     cantidad_solicitada: 'Cantidad solicitada',
     fecha_estimada_entrega: 'Fecha estimada',
+    numero_oc: 'Número de OC',
+    fecha_liberacion_oc: 'Liberación de la OC',
     cantidad_recibida: 'Cantidad recibida',
     nota_ingreso: 'Nota de ingreso',
     fecha_recepcion: 'Fecha de recepción',
 };
 
-/** Ancho fijo de cada columna, en píxeles; el del ítem es su mínimo (ocupa lo que sobre). */
-const anchos: Record<Columna, number> = {
+/** Ancho inicial de cada columna, en píxeles; se ajusta arrastrando el borde de su título. */
+const anchosIniciales: Record<Columna, number> = {
     posicion: 50,
-    item: 240,
+    item: 260,
     solicitada: 110,
-    estimada: 130,
+    estimada: 140,
+    oc: 120,
+    liberacionOc: 140,
     recibida: 110,
     nota: 120,
-    recepcion: 130,
+    recepcion: 140,
     estado: 140,
     quitar: 44,
 };
@@ -71,7 +81,18 @@ const inputClassName =
 
 let siguienteClave = 0;
 
-function filaVacia(fechaEstimada = '', notaIngreso = ''): Fila {
+/** Un ítem nuevo, con los datos de la compra que se proponen a sus ítems. */
+function filaVacia(
+    propuestos: Partial<
+        Pick<
+            Fila,
+            | 'fecha_estimada_entrega'
+            | 'numero_oc'
+            | 'fecha_liberacion_oc'
+            | 'nota_ingreso'
+        >
+    > = {},
+): Fila {
     siguienteClave++;
 
     return {
@@ -79,9 +100,11 @@ function filaVacia(fechaEstimada = '', notaIngreso = ''): Fila {
         id: null,
         item_id: '',
         cantidad_solicitada: '',
-        fecha_estimada_entrega: fechaEstimada,
+        fecha_estimada_entrega: propuestos.fecha_estimada_entrega ?? '',
+        numero_oc: propuestos.numero_oc ?? '',
+        fecha_liberacion_oc: propuestos.fecha_liberacion_oc ?? '',
         cantidad_recibida: '',
-        nota_ingreso: notaIngreso,
+        nota_ingreso: propuestos.nota_ingreso ?? '',
         fecha_recepcion: '',
         estado_item: null,
     };
@@ -98,12 +121,14 @@ function filasIniciales(compra?: Compra | null): Fila[] {
         item_id: String(detalle.item_id),
         cantidad_solicitada: String(detalle.cantidad_solicitada),
         fecha_estimada_entrega: detalle.fecha_estimada_entrega ?? '',
-        // Lo que aún no se recibe se propone igual a lo solicitado.
-        cantidad_recibida: String(
-            detalle.cantidad_recibida ?? detalle.cantidad_solicitada,
-        ),
-        // Y la nota de ingreso, la de la compra.
-        nota_ingreso: detalle.nota_ingreso ?? compra.nota_ingreso ?? '',
+        numero_oc: detalle.numero_oc ?? '',
+        fecha_liberacion_oc: detalle.fecha_liberacion_oc ?? '',
+        // Lo que aún no se recibe queda vacío; se propone al poner la fecha de recepción.
+        cantidad_recibida:
+            detalle.cantidad_recibida === null
+                ? ''
+                : String(detalle.cantidad_recibida),
+        nota_ingreso: detalle.nota_ingreso ?? '',
         fecha_recepcion: detalle.fecha_recepcion ?? '',
         estado_item: detalle.estado_item,
     }));
@@ -144,6 +169,10 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
     const editando = Boolean(compra);
     const esMovil = useIsMobile();
     const [filas, setFilas] = useState<Fila[]>(() => filasIniciales(compra));
+    const { anchos, iniciarRedimension } = useResizableColumns(
+        anchosIniciales,
+        40,
+    );
     const [solpedLiberada, setSolpedLiberada] = useState(
         compra?.fecha_liberacion_solped ?? '',
     );
@@ -181,6 +210,12 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
         ...(conSolpedLiberada
             ? [{ clave: 'estimada' as const, titulo: 'Fecha estimada' }]
             : []),
+        ...(conOc
+            ? [
+                  { clave: 'oc' as const, titulo: 'Número OC' },
+                  { clave: 'liberacionOc' as const, titulo: 'Liberación OC' },
+              ]
+            : []),
         ...(conRecepcion
             ? [
                   { clave: 'recibida' as const, titulo: 'Cant. recibida' },
@@ -194,8 +229,9 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
         ...(editando ? [{ clave: 'estado' as const, titulo: 'Estado' }] : []),
         { clave: 'quitar', titulo: '' },
     ];
-    // Debajo de este ancho la tabla se desplaza horizontalmente en vez de apretarse.
-    const anchoMinimo = columnas.reduce(
+    // La tabla mide lo que suman sus columnas (al menos lo que mide el contenedor); si no
+    // cabe, se desplaza horizontalmente en vez de apretarse.
+    const anchoTabla = columnas.reduce(
         (total, columna) => total + anchos[columna.clave],
         0,
     );
@@ -213,12 +249,56 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
         );
     };
 
+    /**
+     * Al recibir un ítem que no tiene cantidad recibida ni nota de ingreso, se proponen lo
+     * solicitado y la nota de la compra.
+     */
+    const propuestaRecepcion = (
+        fila: Fila,
+    ): Pick<Fila, 'cantidad_recibida' | 'nota_ingreso'> => ({
+        cantidad_recibida:
+            fila.cantidad_recibida === ''
+                ? fila.cantidad_solicitada
+                : fila.cantidad_recibida,
+        nota_ingreso:
+            fila.nota_ingreso === '' ? notaIngreso.trim() : fila.nota_ingreso,
+    });
+
     const aplicarATodos = (
-        campo: 'fecha_estimada_entrega' | 'nota_ingreso' | 'fecha_recepcion',
+        campo:
+            | 'fecha_estimada_entrega'
+            | 'numero_oc'
+            | 'fecha_liberacion_oc'
+            | 'nota_ingreso'
+            | 'fecha_recepcion',
         valor: string,
     ) => {
         setFilas((actuales) =>
-            actuales.map((fila) => ({ ...fila, [campo]: valor })),
+            actuales.map((fila) => ({
+                ...fila,
+                ...(campo === 'fecha_recepcion'
+                    ? propuestaRecepcion(fila)
+                    : {}),
+                [campo]: valor,
+            })),
+        );
+    };
+
+    /**
+     * Al cambiar la OC (o su liberación) de la compra, los ítems que tenían la anterior,
+     * es decir, que no se cambiaron a mano, toman la nueva.
+     */
+    const seguirCompra = (
+        campo: 'numero_oc' | 'fecha_liberacion_oc',
+        anterior: string,
+        nueva: string,
+    ) => {
+        setFilas((actuales) =>
+            actuales.map((fila) =>
+                fila[campo] === anterior.trim()
+                    ? { ...fila, [campo]: nueva.trim() }
+                    : fila,
+            ),
         );
     };
 
@@ -273,10 +353,10 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                     value={fila.cantidad_solicitada}
                     onChange={(event) => {
                         const solicitada = event.target.value;
-                        // Mientras no se haya cambiado a mano, lo recibido sigue a lo
-                        // solicitado.
+                        // Si ya se propuso lo recibido y no se ha cambiado a mano,
+                        // sigue a lo solicitado.
                         const siguiendo =
-                            fila.cantidad_recibida === '' ||
+                            fila.cantidad_recibida !== '' &&
                             fila.cantidad_recibida === fila.cantidad_solicitada;
 
                         actualizarFila(fila.clave, {
@@ -298,6 +378,27 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                     value={fila.fecha_estimada_entrega}
                     onChange={cambiar('fecha_estimada_entrega')}
                     aria-label="Fecha estimada de entrega"
+                    className={claseInput}
+                />
+            ),
+            oc: (
+                <Input
+                    name={nombre('numero_oc')}
+                    value={fila.numero_oc}
+                    onChange={cambiar('numero_oc')}
+                    maxLength={50}
+                    aria-label="Número de OC del ítem"
+                    className={claseInput}
+                    data-test="compra-numero-oc-item"
+                />
+            ),
+            liberacionOc: (
+                <Input
+                    name={nombre('fecha_liberacion_oc')}
+                    type="date"
+                    value={fila.fecha_liberacion_oc}
+                    onChange={cambiar('fecha_liberacion_oc')}
+                    aria-label="Liberación de la OC del ítem"
                     className={claseInput}
                 />
             ),
@@ -331,7 +432,12 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                     name={nombre('fecha_recepcion')}
                     type="date"
                     value={fila.fecha_recepcion}
-                    onChange={cambiar('fecha_recepcion')}
+                    onChange={(event) =>
+                        actualizarFila(fila.clave, {
+                            ...propuestaRecepcion(fila),
+                            fecha_recepcion: event.target.value,
+                        })
+                    }
                     aria-label="Fecha de recepción"
                     className={claseInput}
                 />
@@ -463,11 +569,30 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                 id="numero_oc"
                                 name="numero_oc"
                                 value={numeroOc}
-                                onChange={(event) =>
-                                    setNumeroOc(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    seguirCompra(
+                                        'numero_oc',
+                                        numeroOc,
+                                        event.target.value,
+                                    );
+                                    setNumeroOc(event.target.value);
+                                }}
                                 maxLength={50}
                             />
+                            <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                className="h-auto justify-start p-0 text-xs"
+                                onClick={() =>
+                                    aplicarATodos('numero_oc', numeroOc.trim())
+                                }
+                                disabled={!conOc}
+                                data-test="compra-numero-oc-a-todos"
+                            >
+                                <ListChecks className="h-3.5 w-3.5" /> Aplicar a
+                                todos los ítems
+                            </Button>
                             <InputError message={errors.numero_oc} />
                         </div>
 
@@ -480,11 +605,33 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                 name="fecha_liberacion_oc"
                                 type="date"
                                 value={ocLiberada}
-                                onChange={(event) =>
-                                    setOcLiberada(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    seguirCompra(
+                                        'fecha_liberacion_oc',
+                                        ocLiberada,
+                                        event.target.value,
+                                    );
+                                    setOcLiberada(event.target.value);
+                                }}
                                 disabled={!conOc}
                             />
+                            <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                className="h-auto justify-start p-0 text-xs"
+                                onClick={() =>
+                                    aplicarATodos(
+                                        'fecha_liberacion_oc',
+                                        ocLiberada,
+                                    )
+                                }
+                                disabled={!conOc || ocLiberada === ''}
+                                data-test="compra-liberacion-oc-a-todos"
+                            >
+                                <CalendarCheck className="h-3.5 w-3.5" />{' '}
+                                Aplicar a todos los ítems
+                            </Button>
                             <InputError message={errors.fecha_liberacion_oc} />
                         </div>
 
@@ -500,12 +647,13 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                         value={notaIngreso}
                                         onChange={(event) => {
                                             const nueva = event.target.value;
-                                            // Los ítems que no se han cambiado a mano
-                                            // siguen la nota de la compra.
+                                            // Los ítems con la nota de la compra que no
+                                            // se han cambiado a mano la siguen.
                                             setFilas((actuales) =>
                                                 actuales.map((fila) =>
+                                                    fila.nota_ingreso !== '' &&
                                                     fila.nota_ingreso ===
-                                                    notaIngreso.trim()
+                                                        notaIngreso.trim()
                                                         ? {
                                                               ...fila,
                                                               nota_ingreso:
@@ -610,7 +758,12 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                         onClick={() =>
                             setFilas((actuales) => [
                                 ...actuales,
-                                filaVacia(fechaEstimada, notaIngreso.trim()),
+                                filaVacia({
+                                    fecha_estimada_entrega: fechaEstimada,
+                                    numero_oc: numeroOc.trim(),
+                                    fecha_liberacion_oc: ocLiberada,
+                                    nota_ingreso: notaIngreso.trim(),
+                                }),
                             ])
                         }
                         data-test="compra-agregar-item"
@@ -655,6 +808,16 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                                 {controles.estimada}
                                             </CampoTarjeta>
                                         ) : null}
+                                        {conOc ? (
+                                            <>
+                                                <CampoTarjeta etiqueta="Número OC">
+                                                    {controles.oc}
+                                                </CampoTarjeta>
+                                                <CampoTarjeta etiqueta="Liberación OC">
+                                                    {controles.liberacionOc}
+                                                </CampoTarjeta>
+                                            </>
+                                        ) : null}
                                         {conRecepcion ? (
                                             <>
                                                 <CampoTarjeta etiqueta="Cant. recibida">
@@ -676,9 +839,10 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                 ) : (
                     <div className="max-w-full min-w-0 overflow-x-auto rounded-lg border">
                         <table
-                            className="w-full text-sm"
+                            className="text-sm"
                             style={{
-                                minWidth: anchoMinimo,
+                                width: anchoTabla,
+                                minWidth: '100%',
                                 tableLayout: 'fixed',
                             }}
                         >
@@ -686,16 +850,7 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                 {columnas.map((columna) => (
                                     <col
                                         key={columna.clave}
-                                        // El ítem ocupa el espacio que sobre.
-                                        style={
-                                            columna.clave === 'item'
-                                                ? undefined
-                                                : {
-                                                      width: anchos[
-                                                          columna.clave
-                                                      ],
-                                                  }
-                                        }
+                                        style={{ width: anchos[columna.clave] }}
                                     />
                                 ))}
                             </colgroup>
@@ -704,7 +859,7 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                     {columnas.map((columna) => (
                                         <th
                                             key={columna.clave}
-                                            className="px-3 py-2 font-medium"
+                                            className="relative px-3 py-2 font-medium"
                                         >
                                             {columna.titulo ? (
                                                 <>
@@ -723,6 +878,14 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                                     Quitar
                                                 </span>
                                             )}
+                                            {columna.titulo ? (
+                                                <ColumnResizeHandle
+                                                    label={columna.titulo}
+                                                    onPointerDown={iniciarRedimension(
+                                                        columna.clave,
+                                                    )}
+                                                />
+                                            ) : null}
                                         </th>
                                     ))}
                                 </tr>
@@ -757,6 +920,16 @@ export default function CompraFormFields({ compra, items, errors }: Props) {
                                                 <td className="px-1 py-1">
                                                     {controles.estimada}
                                                 </td>
+                                            ) : null}
+                                            {conOc ? (
+                                                <>
+                                                    <td className="px-1 py-1">
+                                                        {controles.oc}
+                                                    </td>
+                                                    <td className="px-1 py-1">
+                                                        {controles.liberacionOc}
+                                                    </td>
+                                                </>
                                             ) : null}
                                             {conRecepcion ? (
                                                 <>

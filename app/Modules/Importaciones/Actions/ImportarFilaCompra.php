@@ -19,7 +19,10 @@ use Illuminate\Validation\ValidationException;
 class ImportarFilaCompra extends ImportadorFila
 {
     /** Datos de la cabecera de la compra que la fila puede cambiar. */
-    private const CAMPOS_DE_LA_COMPRA = ['cod_solicitante', 'fecha_liberacion_solped', 'numero_oc', 'fecha_liberacion_oc'];
+    private const CAMPOS_DE_LA_COMPRA = ['cod_solicitante', 'fecha_liberacion_solped'];
+
+    /** Datos del ítem que, si el ítem no los tiene, se toman de la compra. */
+    private const CAMPOS_DEL_ITEM_CON_RESPALDO = ['numero_oc', 'fecha_liberacion_oc'];
 
     private const FECHAS = ['fecha_liberacion_solped', 'fecha_liberacion_oc', 'fecha_estimada_entrega', 'fecha_recepcion'];
 
@@ -38,6 +41,24 @@ class ImportarFilaCompra extends ImportadorFila
             self::campo('fecha_recepcion', 'Fecha recepción'),
             self::campo('nota_ingreso', 'Nota ingreso', false, 'Nota de ingreso con la que llegó el ítem.'),
             self::campo('cod_solicitante', 'Código solicitante', false, 'Obligatorio en las compras nuevas.'),
+        ];
+    }
+
+    /**
+     * Encabezados abreviados del reporte del sistema de compras ("Cant.Solic", "Fec.Lib.OC"...).
+     * "SolPed", "Material" y "Numero OC" ya coinciden con la clave o la etiqueta.
+     */
+    public static function alias(): array
+    {
+        return [
+            'cantidad_solicitada' => ['Cant.Solic'],
+            'cantidad_recibida' => ['Cant.Atend'],
+            'fecha_liberacion_solped' => ['Fec.Lib.So'],
+            'fecha_liberacion_oc' => ['Fec.Lib.OC'],
+            'fecha_estimada_entrega' => ['Fecha Esti'],
+            'fecha_recepcion' => ['F.Recepcio'],
+            'nota_ingreso' => ['Nota Ingre'],
+            'cod_solicitante' => ['Solicitante'],
         ];
     }
 
@@ -151,15 +172,20 @@ class ImportarFilaCompra extends ImportadorFila
             $datos[$campo] ??= self::valorGuardado($detalle, $campo);
         }
 
+        foreach (self::CAMPOS_DEL_ITEM_CON_RESPALDO as $campo) {
+            $datos[$campo] ??= self::valorGuardado($detalle, $campo) ?? self::valorGuardado($compra, $campo);
+        }
+
         $this->validarPasos($datos);
 
         $guardada = app(GuardarCompra::class)->handle($compra ?? new Compra, [
             'solped' => $datos['solped'],
             'cod_solicitante' => $datos['cod_solicitante'],
             'fecha_liberacion_solped' => $datos['fecha_liberacion_solped'],
-            'numero_oc' => $datos['numero_oc'],
-            'fecha_liberacion_oc' => $datos['fecha_liberacion_oc'],
-            // La cabecera conserva su nota, fecha estimada y recepción; si no tiene, toma las de la fila.
+            // La cabecera conserva su OC, nota, fecha estimada y recepción; si no tiene, toma las
+            // de la fila (cada ítem guarda las suyas).
+            'numero_oc' => $compra?->numero_oc ?? $datos['numero_oc'],
+            'fecha_liberacion_oc' => $compra?->fecha_liberacion_oc?->toDateString() ?? $datos['fecha_liberacion_oc'],
             'nota_ingreso' => $compra?->nota_ingreso ?? $datos['nota_ingreso'],
             'fecha_estimada_entrega' => $compra?->fecha_estimada_entrega?->toDateString() ?? $datos['fecha_estimada_entrega'],
             'fecha_recepcion' => $compra?->fecha_recepcion?->toDateString() ?? $datos['fecha_recepcion'],
@@ -222,6 +248,8 @@ class ImportarFilaCompra extends ImportadorFila
                 'item_id' => $existente->item_id,
                 'cantidad_solicitada' => $existente->cantidad_solicitada,
                 'fecha_estimada_entrega' => $existente->fecha_estimada_entrega?->toDateString(),
+                'numero_oc' => $existente->numero_oc,
+                'fecha_liberacion_oc' => $existente->fecha_liberacion_oc?->toDateString(),
                 'cantidad_recibida' => $existente->cantidad_recibida,
                 'nota_ingreso' => $existente->nota_ingreso,
                 'fecha_recepcion' => $existente->fecha_recepcion?->toDateString(),
@@ -233,6 +261,8 @@ class ImportarFilaCompra extends ImportadorFila
             'item_id' => $item->id,
             'cantidad_solicitada' => $datos['cantidad_solicitada'],
             'fecha_estimada_entrega' => $datos['fecha_estimada_entrega'],
+            'numero_oc' => $datos['numero_oc'],
+            'fecha_liberacion_oc' => $datos['fecha_liberacion_oc'],
             'cantidad_recibida' => $datos['cantidad_recibida'],
             'nota_ingreso' => $datos['nota_ingreso'],
             'fecha_recepcion' => $datos['fecha_recepcion'],

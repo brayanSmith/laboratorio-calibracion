@@ -15,6 +15,9 @@ export type DetalleCompra = {
     item_nombre: string;
     cantidad_solicitada: number;
     cantidad_recibida: number | null;
+    /** OC en la que quedó el ítem; los ítems de una Solped pueden ir en OC distintas. */
+    numero_oc: string | null;
+    fecha_liberacion_oc: string | null;
     /** Nota de ingreso con que llegó el ítem; en entregas parciales puede ser otra que la de la compra. */
     nota_ingreso: string | null;
     fecha_estimada_entrega: string | null;
