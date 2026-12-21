@@ -7,6 +7,7 @@ use App\Models\VersionDocumento;
 use App\Modules\Calibraciones\Models\Calibracion;
 use App\Modules\Equipos\Models\Equipo;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class GenerarCertificadoCalibracion
@@ -23,15 +24,41 @@ class GenerarCertificadoCalibracion
      * original o la siguiente corrección: -A, -B, ...), conservando las anteriores; su ruta
      * queda en pdf_certificado. Con $nuevaVersion en false vuelve a escribir la última
      * (para cuando se perdió su archivo).
+     *
+     * Un certificado adjunto de un banco externo (ver adjuntar()) nunca se genera: se
+     * devuelve el adjunto tal cual y, si se perdió su archivo, no hay certificado (404).
      */
     public function handle(Calibracion $calibracion, bool $nuevaVersion = true): string
     {
+        if ($calibracion->certificado_externo) {
+            abort_unless($calibracion->pdf_certificado && Storage::disk('public')->exists($calibracion->pdf_certificado), 404);
+
+            return $calibracion->pdf_certificado;
+        }
+
         return VersionDocumento::guardar(
             $calibracion,
             'pdf_certificado',
             'certificados/calibraciones',
             fn (string $codigo) => $this->renderizar($calibracion, $codigo),
             $nuevaVersion,
+        );
+    }
+
+    /**
+     * Guarda como certificado de la calibración el PDF que entregó un banco externo (en vez
+     * de generarlo), como una nueva versión igual que uno generado, y la marca con
+     * certificado_externo para que nunca se regenere encima.
+     */
+    public function adjuntar(Calibracion $calibracion, UploadedFile $pdf): string
+    {
+        $calibracion->update(['certificado_externo' => true]);
+
+        return VersionDocumento::guardar(
+            $calibracion,
+            'pdf_certificado',
+            'certificados/calibraciones',
+            fn () => (string) $pdf->get(),
         );
     }
 

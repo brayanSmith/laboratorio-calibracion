@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import CalibracionAlcanceMedicionAviso from '@/components/calibraciones/calibracion-alcance-medicion-aviso';
 import CalibracionResultados from '@/components/calibraciones/calibracion-resultados';
+import CertificadoAdjuntoField from '@/components/calibraciones/certificado-adjunto-field';
+import type { CertificadoAdjunto } from '@/components/calibraciones/certificado-adjunto-field';
 import Combobox from '@/components/combobox';
 import TrazabilidadCalibracionField from '@/components/calibraciones/trazabilidad-calibracion-field';
 import InputError from '@/components/input-error';
@@ -27,6 +29,9 @@ type Props = {
     novedadesCalibracion: CalibracionOption[];
     /** Unidades de medida, para crear el alcance de medición del equipo si le falta. */
     unidadesMedida: CalibracionOptions['unidadesMedida'];
+    /** Certificado de un banco externo: si está activo, se ocultan los campos de la medición. */
+    certificadoAdjunto: CertificadoAdjunto;
+    onCertificadoAdjuntoChange: (valor: CertificadoAdjunto) => void;
     errors: Partial<Record<string, string>>;
 };
 
@@ -65,6 +70,8 @@ export default function CalibracionFormFields({
     patronesReferencia,
     novedadesCalibracion,
     unidadesMedida,
+    certificadoAdjunto,
+    onCertificadoAdjuntoChange,
     errors,
 }: Props) {
     const [procedimientoId, setProcedimientoId] = useState(
@@ -197,125 +204,142 @@ export default function CalibracionFormFields({
                 testId="calibracion-tecnico"
             />
 
-            {/* Condiciones ambientales */}
-            <div className="grid grid-cols-2 gap-4 sm:col-span-2">
-                <Label className="col-span-2">Condiciones ambientales</Label>
-                <div className="grid gap-2">
-                    <Label
-                        htmlFor="temperatura"
-                        className="text-xs text-muted-foreground"
-                    >
-                        Temperatura °C
+            <CertificadoAdjuntoField
+                calibracion={calibracion}
+                valor={certificadoAdjunto}
+                onChange={onCertificadoAdjuntoChange}
+                error={errors.certificado_adjunto}
+            />
+
+            {/* Con un certificado adjunto la medición no se registra: sus campos se ocultan y,
+                deshabilitados, no se validan ni se envían (conservan lo escrito si se quita). */}
+            <fieldset
+                disabled={certificadoAdjunto.activo}
+                className={certificadoAdjunto.activo ? 'hidden' : 'contents'}
+                data-test="calibracion-campos-medicion"
+            >
+                {/* Condiciones ambientales */}
+                <div className="grid grid-cols-2 gap-4 sm:col-span-2">
+                    <Label className="col-span-2">
+                        Condiciones ambientales
                     </Label>
-                    <Input
-                        id="temperatura"
-                        name="temperatura"
-                        type="number"
-                        step="0.01"
-                        defaultValue={calibracion.temperatura ?? ''}
-                        required
+                    <div className="grid gap-2">
+                        <Label
+                            htmlFor="temperatura"
+                            className="text-xs text-muted-foreground"
+                        >
+                            Temperatura °C
+                        </Label>
+                        <Input
+                            id="temperatura"
+                            name="temperatura"
+                            type="number"
+                            step="0.01"
+                            defaultValue={calibracion.temperatura ?? ''}
+                            required
+                        />
+                        <InputError message={errors.temperatura} />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label
+                            htmlFor="humedad"
+                            className="text-xs text-muted-foreground"
+                        >
+                            Humedad %
+                        </Label>
+                        <Input
+                            id="humedad"
+                            name="humedad"
+                            type="number"
+                            step="0.01"
+                            defaultValue={calibracion.humedad ?? ''}
+                            required
+                        />
+                        <InputError message={errors.humedad} />
+                    </div>
+                </div>
+
+                {/* Método de calibración */}
+                <div className="space-y-2 rounded-md border p-3 sm:col-span-2">
+                    <Label>Método de calibración</Label>
+                    <div className="grid gap-2">
+                        <Label
+                            htmlFor="procedimiento_id"
+                            className="text-xs text-muted-foreground"
+                        >
+                            Procedimiento (opcional)
+                        </Label>
+                        <Combobox
+                            id="procedimiento_id"
+                            name="procedimiento_id"
+                            value={procedimientoId}
+                            onValueChange={setProcedimientoId}
+                            options={toComboboxOptions(procedimientos)}
+                            placeholder="Selecciona un procedimiento"
+                            searchPlaceholder="Buscar procedimiento..."
+                        />
+                        <InputError message={errors.procedimiento_id} />
+                    </div>
+                </div>
+
+                {/* Trazabilidad: los patrones de referencia usados en la calibración */}
+                <div className="space-y-2 rounded-md border p-3 sm:col-span-2">
+                    <Label htmlFor="trazabilidad_patron">Trazabilidad</Label>
+                    <TrazabilidadCalibracionField
+                        seleccionInicial={calibracion.trazabilidad}
+                        patronesReferencia={patronesReferencia}
+                        error={
+                            errors.trazabilidad ??
+                            Object.entries(errors).find(([campo]) =>
+                                campo.startsWith('trazabilidad.'),
+                            )?.[1]
+                        }
                     />
-                    <InputError message={errors.temperatura} />
+                </div>
+
+                {/* Resultados de la calibración */}
+                <div className="min-w-0 space-y-3 sm:col-span-2">
+                    {calibracion.detalles_medicion.length === 0 ? (
+                        <CalibracionAlcanceMedicionAviso
+                            calibracion={calibracion}
+                            unidadesMedida={unidadesMedida}
+                        />
+                    ) : null}
+                    <CalibracionResultados
+                        detalles={calibracion.detalles_medicion}
+                        valoresInstrumento={valoresInstrumento}
+                        onValorInstrumentoChange={onValorInstrumentoChange}
+                        errors={errors}
+                    />
                 </div>
 
                 <div className="grid gap-2">
-                    <Label
-                        htmlFor="humedad"
-                        className="text-xs text-muted-foreground"
-                    >
-                        Humedad %
-                    </Label>
-                    <Input
-                        id="humedad"
-                        name="humedad"
-                        type="number"
-                        step="0.01"
-                        defaultValue={calibracion.humedad ?? ''}
-                        required
-                    />
-                    <InputError message={errors.humedad} />
-                </div>
-            </div>
-
-            {/* Método de calibración */}
-            <div className="space-y-2 rounded-md border p-3 sm:col-span-2">
-                <Label>Método de calibración</Label>
-                <div className="grid gap-2">
-                    <Label
-                        htmlFor="procedimiento_id"
-                        className="text-xs text-muted-foreground"
-                    >
-                        Procedimiento (opcional)
-                    </Label>
+                    <Label htmlFor="novedad_id">Novedad (opcional)</Label>
                     <Combobox
-                        id="procedimiento_id"
-                        name="procedimiento_id"
-                        value={procedimientoId}
-                        onValueChange={setProcedimientoId}
-                        options={toComboboxOptions(procedimientos)}
-                        placeholder="Selecciona un procedimiento"
-                        searchPlaceholder="Buscar procedimiento..."
+                        id="novedad_id"
+                        name="novedad_id"
+                        value={novedadId}
+                        onValueChange={setNovedadId}
+                        options={toComboboxOptions(novedadesCalibracion)}
+                        placeholder="Selecciona una novedad"
+                        searchPlaceholder="Buscar novedad..."
                     />
-                    <InputError message={errors.procedimiento_id} />
+                    <InputError message={errors.novedad_id} />
                 </div>
-            </div>
 
-            {/* Trazabilidad: los patrones de referencia usados en la calibración */}
-            <div className="space-y-2 rounded-md border p-3 sm:col-span-2">
-                <Label htmlFor="trazabilidad_patron">Trazabilidad</Label>
-                <TrazabilidadCalibracionField
-                    seleccionInicial={calibracion.trazabilidad}
-                    patronesReferencia={patronesReferencia}
-                    error={
-                        errors.trazabilidad ??
-                        Object.entries(errors).find(([campo]) =>
-                            campo.startsWith('trazabilidad.'),
-                        )?.[1]
-                    }
-                />
-            </div>
-
-            {/* Resultados de la calibración */}
-            <div className="min-w-0 space-y-3 sm:col-span-2">
-                {calibracion.detalles_medicion.length === 0 ? (
-                    <CalibracionAlcanceMedicionAviso
-                        calibracion={calibracion}
-                        unidadesMedida={unidadesMedida}
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        id="ajustes_requeridos"
+                        name="ajustes_requeridos"
+                        defaultChecked={calibracion.ajustes_requeridos}
                     />
-                ) : null}
-                <CalibracionResultados
-                    detalles={calibracion.detalles_medicion}
-                    valoresInstrumento={valoresInstrumento}
-                    onValorInstrumentoChange={onValorInstrumentoChange}
-                    errors={errors}
-                />
-            </div>
-
-            <div className="grid gap-2">
-                <Label htmlFor="novedad_id">Novedad (opcional)</Label>
-                <Combobox
-                    id="novedad_id"
-                    name="novedad_id"
-                    value={novedadId}
-                    onValueChange={setNovedadId}
-                    options={toComboboxOptions(novedadesCalibracion)}
-                    placeholder="Selecciona una novedad"
-                    searchPlaceholder="Buscar novedad..."
-                />
-                <InputError message={errors.novedad_id} />
-            </div>
-
-            <div className="flex items-center gap-2">
-                <Checkbox
-                    id="ajustes_requeridos"
-                    name="ajustes_requeridos"
-                    defaultChecked={calibracion.ajustes_requeridos}
-                />
-                <Label htmlFor="ajustes_requeridos" className="font-normal">
-                    Ajustes requeridos
-                </Label>
-                <InputError message={errors.ajustes_requeridos} />
-            </div>
+                    <Label htmlFor="ajustes_requeridos" className="font-normal">
+                        Ajustes requeridos
+                    </Label>
+                    <InputError message={errors.ajustes_requeridos} />
+                </div>
+            </fieldset>
         </div>
     );
 }

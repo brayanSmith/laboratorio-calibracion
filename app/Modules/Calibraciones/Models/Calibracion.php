@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property bool $firmado
  * @property int|null $novedad_id Se completa si surge una novedad durante la calibración
  * @property string|null $pdf_certificado Ruta del certificado PDF, generado al finalizar la calibración
+ * @property bool $certificado_externo El certificado es el PDF adjunto de un banco externo, no uno generado
  * @property int $tenant_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -54,7 +55,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'orden_trabajo_id', 'fecha_programada', 'fecha_realizacion', 'fecha_calibracion', 'lugar_calibracion', 'solicitante_id', 'tecnico_id',
     'temperatura', 'humedad', 'procedimiento_id', 'trazabilidad', 'ajustes_requeridos', 'estado_calibracion', 'resultado_calibracion',
-    'firmado', 'novedad_id', 'pdf_certificado', 'tenant_id',
+    'firmado', 'novedad_id', 'pdf_certificado', 'certificado_externo', 'tenant_id',
 ])]
 class Calibracion extends Model
 {
@@ -79,6 +80,7 @@ class Calibracion extends Model
      */
     protected $attributes = [
         'estado_calibracion' => 'PENDIENTE',
+        'certificado_externo' => false,
     ];
 
     /**
@@ -241,7 +243,7 @@ class Calibracion extends Model
 
         // El solicitante y el lugar no cuentan: los asigna el servidor al guardar, no el usuario.
         return md5((string) json_encode([
-            $actual?->only(['temperatura', 'humedad', 'procedimiento_id', 'novedad_id']),
+            $actual?->only(['temperatura', 'humedad', 'procedimiento_id', 'novedad_id', 'certificado_externo']),
             array_values(array_map('intval', $actual?->trazabilidad ?? [])),
             (bool) $actual?->ajustes_requeridos,
             $this->detalleMedicionCalibracion()->orderBy('id')->pluck('valor_instrumento', 'id')->all(),
@@ -275,6 +277,7 @@ class Calibracion extends Model
             'ajustes_requeridos' => 'boolean',
             'resultado_calibracion' => 'boolean',
             'firmado' => 'boolean',
+            'certificado_externo' => 'boolean',
         ];
     }
 }

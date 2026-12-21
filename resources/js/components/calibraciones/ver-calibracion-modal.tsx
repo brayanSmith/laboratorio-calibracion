@@ -144,6 +144,11 @@ export default function VerCalibracionModal({
                     <Dato etiqueta="Ajustes requeridos">
                         {calibracion.ajustes_requeridos ? 'Sí' : 'No'}
                     </Dato>
+                    <Dato etiqueta="Certificado">
+                        {calibracion.certificado_externo
+                            ? 'Adjunto de banco externo'
+                            : 'Generado por el sistema'}
+                    </Dato>
                     <Dato etiqueta="Firmado">
                         {calibracion.firmado ? 'Sí' : 'No'}
                     </Dato>

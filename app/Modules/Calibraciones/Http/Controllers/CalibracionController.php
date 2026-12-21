@@ -199,6 +199,7 @@ class CalibracionController extends Controller
                 'estado_calibracion' => $calibracion->estado_calibracion,
                 'resultado_calibracion' => $calibracion->resultado_calibracion,
                 'firmado' => $calibracion->firmado,
+                'certificado_externo' => $calibracion->certificado_externo,
                 'novedad_id' => $calibracion->novedad_id,
                 'novedad_nombre' => $calibracion->novedad?->nombre,
                 'tiempo_servicio_inicio' => $tiemposActivos->get($calibracion->orden_trabajo_id)?->inicio->toIso8601String(),
@@ -335,6 +336,8 @@ class CalibracionController extends Controller
             'trazabilidad' => array_values(array_map('intval', $request->validated('trazabilidad') ?? [])) ?: null,
             'solicitante_id' => $calibracion->ordenTrabajo->equipoProgramacion->equipo->area_id ?? $calibracion->solicitante_id,
             'lugar_calibracion' => Empresa::laboratorioDelTenant($calibracion->tenant_id) ?? $calibracion->lugar_calibracion,
+            // Llenar el formulario es dejar el certificado adjunto: el certificado vuelve a generarse con estos datos.
+            'certificado_externo' => false,
         ]);
 
         $detalles = DetalleMedicionCalibracion::query()
@@ -392,10 +395,14 @@ class CalibracionController extends Controller
      * estado elegido. Si quedó finalizada, después genera y guarda el certificado PDF; si
      * eso falla, la calibración igual queda finalizada y el certificado se genera la
      * primera vez que se pida (ver certificado()).
+     *
+     * Si en vez del formulario se adjuntó el certificado de un banco externo, no se exigen
+     * los datos de la medición, el resultado lo indica quien finaliza y el PDF adjunto queda
+     * como certificado (ver GenerarCertificadoCalibracion::adjuntar()), sin generar otro.
      */
     public function finalizar(FinalizarCalibracionRequest $request, Calibracion $calibracion, GenerarCertificadoCalibracion $generarCertificado): RedirectResponse
     {
-        DB::transaction(function () use ($request, $calibracion): void {
+        DB::transaction(function () use ($request, $calibracion, $generarCertificado): void {
             // Si "Finalizar" trae el formulario de edición, se guarda en esta misma petición
             // antes de calcular el resultado, para no obligar a guardar por separado.
             if ($request->guardaFormulario()) {
@@ -403,18 +410,26 @@ class CalibracionController extends Controller
             }
 
             $estadoCalibracion = $request->validated('estado_calibracion');
+            $usaCertificadoAdjunto = $request->usaCertificadoAdjunto();
 
             $calibracion->update([
                 'estado_calibracion' => $estadoCalibracion,
-                // Aprobado solo si ningún resultado de la medición quedó NO_APROBADO.
-                'resultado_calibracion' => $estadoCalibracion === 'FINALIZADO'
-                    ? ! $calibracion->detalleMedicionCalibracion()->where('resultado_calibracion', 'NO_APROBADO')->exists()
-                    : null,
+                'resultado_calibracion' => match (true) {
+                    $estadoCalibracion !== 'FINALIZADO' => null,
+                    // Con un certificado adjunto no hay medición de la que deducirlo: lo indica quien finaliza.
+                    $usaCertificadoAdjunto => (bool) $request->validated('resultado_calibracion'),
+                    // Aprobado solo si ningún resultado de la medición quedó NO_APROBADO.
+                    default => ! $calibracion->detalleMedicionCalibracion()->where('resultado_calibracion', 'NO_APROBADO')->exists(),
+                },
                 'firmado' => $request->validated('firmado'),
             ]);
 
             if ($estadoCalibracion === 'FINALIZADO') {
                 $calibracion->ordenTrabajo->update(['calibracion_finalizado' => true]);
+
+                if ($usaCertificadoAdjunto && $request->hasFile('certificado_adjunto')) {
+                    $generarCertificado->adjuntar($calibracion, $request->file('certificado_adjunto'));
+                }
 
                 Despacho::create([
                     'orden_trabajo_id' => $calibracion->orden_trabajo_id,
@@ -455,7 +470,8 @@ class CalibracionController extends Controller
             }
         });
 
-        if ($calibracion->estado_calibracion === 'FINALIZADO') {
+        // Un certificado adjunto ya quedó guardado; solo se genera el que sale del formulario.
+        if ($calibracion->estado_calibracion === 'FINALIZADO' && ! $calibracion->certificado_externo) {
             try {
                 $generarCertificado->handle($calibracion);
             } catch (Throwable $e) {
@@ -541,7 +557,8 @@ class CalibracionController extends Controller
      */
     public function actualizarCertificado(Calibracion $calibracion, GenerarCertificadoCalibracion $generarCertificado): RedirectResponse
     {
-        abort_unless($calibracion->estado_calibracion === 'FINALIZADO', 404);
+        // Un certificado adjunto de un banco externo no se regenera.
+        abort_unless($calibracion->estado_calibracion === 'FINALIZADO' && ! $calibracion->certificado_externo, 404);
 
         Gate::authorize('verPdf', $calibracion);
 

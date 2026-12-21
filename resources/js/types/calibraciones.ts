@@ -94,6 +94,8 @@ export type Calibracion = {
     /** true = Aprobado, false = No aprobado; se define al finalizar. */
     resultado_calibracion: boolean | null;
     firmado: boolean;
+    /** El certificado es el PDF adjunto de un banco externo, no uno generado con la medición. */
+    certificado_externo: boolean;
     novedad_id: number | null;
     novedad_nombre: string | null;
     /** ISO string de cuándo se inició el tiempo_servicio en curso, o null si no hay uno. */

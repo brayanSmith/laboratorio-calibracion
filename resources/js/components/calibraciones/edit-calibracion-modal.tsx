@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { usePermissions } from '@/hooks/use-permissions';
 import CalibracionController from '@/actions/App/Modules/Calibraciones/Http/Controllers/CalibracionController';
 import CalibracionFormFields from '@/components/calibraciones/calibracion-form-fields';
+import type { CertificadoAdjunto } from '@/components/calibraciones/certificado-adjunto-field';
 import FinalizarCalibracionModal from '@/components/calibraciones/finalizar-calibracion-modal';
 import { Button } from '@/components/ui/button';
 import {
@@ -82,6 +83,12 @@ function EditCalibracionFormulario({
     const [valoresInstrumento, setValoresInstrumento] = useState(() =>
         valoresGuardados(calibracion.detalles_medicion),
     );
+    // Certificado de un banco externo: si se adjunta, la medición no se llena y solo se finaliza.
+    const [certificadoAdjunto, setCertificadoAdjunto] =
+        useState<CertificadoAdjunto>({
+            activo: calibracion.certificado_externo,
+            archivo: null,
+        });
     const { can } = usePermissions();
     // Marca dentro del formulario: permite a "Finalizar" leer sus datos y enviarlos junto
     // con la finalización, en una sola petición (ver FinalizarCalibracionModal).
@@ -148,6 +155,8 @@ function EditCalibracionFormulario({
                             patronesReferencia={patronesReferencia}
                             novedadesCalibracion={novedadesCalibracion}
                             unidadesMedida={unidadesMedida}
+                            certificadoAdjunto={certificadoAdjunto}
+                            onCertificadoAdjuntoChange={setCertificadoAdjunto}
                             errors={errors}
                         />
 
@@ -166,13 +175,16 @@ function EditCalibracionFormulario({
                                     Finalizar
                                 </Button>
                             ) : null}
-                            <Button
-                                type="submit"
-                                loading={processing}
-                                data-test="calibracion-update-submit"
-                            >
-                                Guardar cambios
-                            </Button>
+                            {/* Con un certificado adjunto no hay datos que guardar: se sube al finalizar. */}
+                            {certificadoAdjunto.activo ? null : (
+                                <Button
+                                    type="submit"
+                                    loading={processing}
+                                    data-test="calibracion-update-submit"
+                                >
+                                    Guardar cambios
+                                </Button>
+                            )}
                         </DialogFooter>
                     </>
                 )}
@@ -181,6 +193,7 @@ function EditCalibracionFormulario({
             <FinalizarCalibracionModal
                 calibracionId={calibracion.id}
                 obtenerFormulario={puedeEditar ? obtenerFormulario : undefined}
+                conCertificadoAdjunto={puedeEditar && certificadoAdjunto.activo}
                 open={finalizarOpen}
                 onOpenChange={setFinalizarOpen}
                 onFinalizado={() => {

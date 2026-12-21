@@ -1333,3 +1333,107 @@ test('al crear el alcance de medicion desde la calibracion se crean sus filas de
         ->and($filas->first()->unidad_medida_id)->toBe($unidad->id)
         ->and($finalizada->detalleMedicionCalibracion()->count())->toBe(0);
 });
+
+test('finaliza con el certificado adjunto de un banco sin exigir la medicion y con el resultado indicado', function (string $resultado, bool $esperado) {
+    $calibracion = crearCalibracion($this->bahia, ['temperatura' => null, 'humedad' => null]);
+    $detalle = crearDetalleMedicion($calibracion);
+    $pdf = UploadedFile::fake()->createWithContent('banco.pdf', '%PDF-1.4 certificado del banco');
+
+    $this->actingAs($this->admin)
+        ->post(route('calibraciones.finalizar', $calibracion), [
+            'estado_calibracion' => 'FINALIZADO',
+            'con_certificado_adjunto' => '1',
+            'certificado_adjunto' => $pdf,
+            'resultado_calibracion' => $resultado,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('calibraciones.index'));
+
+    $calibracion->refresh();
+
+    expect($calibracion)
+        ->estado_calibracion->toBe('FINALIZADO')
+        ->certificado_externo->toBeTrue()
+        ->resultado_calibracion->toBe($esperado)
+        ->temperatura->toBeNull()
+        ->and($detalle->refresh()->valor_instrumento)->toBeNull()
+        ->and($calibracion->versiones()->count())->toBe(1)
+        ->and(Storage::disk('public')->get($calibracion->pdf_certificado))->toBe('%PDF-1.4 certificado del banco');
+})->with([
+    'cumple' => ['1', true],
+    'no cumple' => ['0', false],
+]);
+
+test('con certificado adjunto exige el pdf y el resultado para finalizar', function () {
+    $calibracion = crearCalibracion($this->bahia);
+
+    $this->actingAs($this->admin)
+        ->post(route('calibraciones.finalizar', $calibracion), [
+            'estado_calibracion' => 'FINALIZADO',
+            'con_certificado_adjunto' => '1',
+            'certificado_adjunto' => UploadedFile::fake()->create('banco.docx', 10, 'application/msword'),
+        ])
+        ->assertSessionHasErrors(['certificado_adjunto', 'resultado_calibracion']);
+
+    $this->actingAs($this->admin)
+        ->post(route('calibraciones.finalizar', $calibracion), [
+            'estado_calibracion' => 'FINALIZADO',
+            'con_certificado_adjunto' => '1',
+            'resultado_calibracion' => '1',
+        ])
+        ->assertSessionHasErrors(['certificado_adjunto']);
+
+    expect($calibracion->refresh()->estado_calibracion)->not->toBe('FINALIZADO');
+});
+
+test('el certificado adjunto no se regenera al verlo ni al actualizarlo', function () {
+    $calibracion = crearCalibracionMedida($this->bahia, ['estado_calibracion' => 'FINALIZADO']);
+    $ruta = app(GenerarCertificadoCalibracion::class)->adjuntar($calibracion, UploadedFile::fake()->createWithContent('banco.pdf', '%PDF-1.4 banco'));
+
+    $this->actingAs($this->admin)->post(route('calibraciones.actualizar-certificado', $calibracion))->assertNotFound();
+    $this->actingAs($this->admin)->get(route('calibraciones.certificado', $calibracion))->assertOk();
+
+    expect($calibracion->refresh()->pdf_certificado)->toBe($ruta)
+        ->and($calibracion->versiones()->count())->toBe(1)
+        ->and(Storage::disk('public')->get($ruta))->toBe('%PDF-1.4 banco');
+
+    Storage::disk('public')->delete($ruta);
+
+    $this->actingAs($this->admin)->get(route('calibraciones.certificado', $calibracion))->assertNotFound();
+});
+
+test('volver a llenar el formulario de una calibracion con certificado adjunto genera el certificado del sistema', function () {
+    $calibracion = crearCalibracionMedida($this->bahia, ['estado_calibracion' => 'FINALIZADO']);
+    app(GenerarCertificadoCalibracion::class)->adjuntar($calibracion, UploadedFile::fake()->createWithContent('banco.pdf', '%PDF-1.4 banco'));
+
+    $this->actingAs($this->admin)
+        ->put(route('calibraciones.update', $calibracion), ['temperatura' => '20', 'humedad' => '50'])
+        ->assertSessionHasNoErrors();
+
+    $calibracion->refresh();
+
+    expect($calibracion->certificado_externo)->toBeFalse()
+        ->and($calibracion->versiones()->count())->toBe(2)
+        ->and(Storage::disk('public')->get($calibracion->pdf_certificado))->not->toBe('%PDF-1.4 banco');
+});
+
+test('sin permiso de editar no se puede finalizar con un certificado adjunto', function () {
+    $usuario = User::factory()->forTenant($this->tenant, TenantRole::Recepcion)->create();
+    app(PermissionRegistrar::class)->setPermissionsTeamId($this->tenant->id);
+    $usuario->syncRoles([]);
+    $usuario->givePermissionTo([TenantPermission::CalibracionesFinalizar->value, TenantPermission::CalibracionesVerTodos->value]);
+    $calibracion = crearCalibracionMedida($this->bahia);
+
+    $this->actingAs($usuario)
+        ->post(route('calibraciones.finalizar', $calibracion), [
+            'estado_calibracion' => 'FINALIZADO',
+            'con_certificado_adjunto' => '1',
+            'certificado_adjunto' => UploadedFile::fake()->createWithContent('banco.pdf', '%PDF-1.4 banco'),
+            'resultado_calibracion' => '0',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($calibracion->refresh())
+        ->certificado_externo->toBeFalse()
+        ->resultado_calibracion->toBeTrue();
+});

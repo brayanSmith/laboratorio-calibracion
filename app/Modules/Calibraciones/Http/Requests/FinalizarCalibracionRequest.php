@@ -16,6 +16,11 @@ class FinalizarCalibracionRequest extends FormRequest
     use ReglasFormularioCalibracion;
 
     /**
+     * Tamaño máximo del certificado adjunto, en KB.
+     */
+    private const MAX_CERTIFICADO_ADJUNTO_KB = 20480;
+
+    /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
@@ -45,11 +50,26 @@ class FinalizarCalibracionRequest extends FormRequest
     }
 
     /**
-     * Whether the formulario sent along must be saved: only who can edit the calibracion.
+     * Whether the formulario sent along must be saved: only who can edit the calibracion,
+     * and not when the certificado comes attached from a banco externo.
      */
     public function guardaFormulario(): bool
     {
-        return $this->incluyeFormulario() && Gate::allows('update', $this->route('calibracion'));
+        return ! $this->usaCertificadoAdjunto()
+            && $this->incluyeFormulario()
+            && Gate::allows('update', $this->route('calibracion'));
+    }
+
+    /**
+     * Si el certificado no se genera con el formulario sino que se adjunta el PDF que entregó
+     * un banco externo: entonces no se piden los datos de la medición y el resultado (Cumple o
+     * No cumple) lo indica quien finaliza, en vez de calcularlo. Adjuntarlo es editar la
+     * calibración, así que solo puede quien tiene ese permiso.
+     */
+    public function usaCertificadoAdjunto(): bool
+    {
+        return $this->boolean('con_certificado_adjunto')
+            && Gate::allows('update', $this->route('calibracion'));
     }
 
     /**
@@ -67,6 +87,17 @@ class FinalizarCalibracionRequest extends FormRequest
             'estado_calibracion' => ['required', Rule::in(['FINALIZADO', 'DEVOLVER_MANTENIMIENTO'])],
             'firmado' => ['boolean'],
             ...($this->guardaFormulario() ? $this->reglasFormulario($calibracion, alFinalizar: true) : []),
+            ...($this->usaCertificadoAdjunto() ? [
+                // Si ya tenía un certificado adjunto, se puede finalizar sin volver a subirlo.
+                'certificado_adjunto' => [
+                    Rule::requiredIf(fn (): bool => $this->input('estado_calibracion') === 'FINALIZADO' && ! $calibracion->certificado_externo),
+                    'nullable',
+                    'file',
+                    'mimes:pdf',
+                    'max:'.self::MAX_CERTIFICADO_ADJUNTO_KB,
+                ],
+                'resultado_calibracion' => ['required_if:estado_calibracion,FINALIZADO', 'nullable', 'boolean'],
+            ] : []),
         ];
     }
 
@@ -74,14 +105,15 @@ class FinalizarCalibracionRequest extends FormRequest
      * Para finalizar una calibración deben estar registradas la temperatura y la humedad, y
      * todos los resultados de la medición deben tener su valor del instrumento (el resultado
      * de la calibración se calcula a partir de ellos). Si la petición trae el formulario,
-     * eso lo validan sus reglas; si no, se revisa lo que ya estaba guardado.
+     * eso lo validan sus reglas; si no, se revisa lo que ya estaba guardado. Con un
+     * certificado adjunto no se pide nada de eso.
      *
      * @return array<int, Closure(Validator): void>
      */
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($this->input('estado_calibracion') !== 'FINALIZADO' || $this->guardaFormulario()) {
+            if ($this->input('estado_calibracion') !== 'FINALIZADO' || $this->guardaFormulario() || $this->usaCertificadoAdjunto()) {
                 return;
             }
 
@@ -110,6 +142,8 @@ class FinalizarCalibracionRequest extends FormRequest
         return [
             'estado_calibracion' => 'estado de la calibración',
             'firmado' => 'firmado',
+            'certificado_adjunto' => 'certificado adjunto',
+            'resultado_calibracion' => 'resultado de la calibración',
             ...$this->atributosFormulario(),
         ];
     }
